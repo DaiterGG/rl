@@ -6,6 +6,7 @@ black window on desktop and in the browser.
 ## Run on desktop
 
 ```powershell
+cargo build
 cargo run
 ```
 
