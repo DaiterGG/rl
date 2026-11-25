@@ -1,4 +1,7 @@
-use bevy::{prelude::*, ui_widgets::Button};
+use bevy::{
+    prelude::*,
+    ui_widgets::{Activate, Button},
+};
 
 fn main() {
     App::new()
@@ -12,6 +15,7 @@ fn main() {
             }),
             ..default()
         }))
+        .add_observer(on_start_button_activated)
         .add_systems(Startup, (spawn_camera, spawn_menu))
         .run();
 }
@@ -23,6 +27,7 @@ fn spawn_camera(mut commands: Commands) {
 fn spawn_menu(mut commands: Commands) {
     commands.spawn((
         Name::new("menu"),
+        MenuRoot,
         Node {
             width: Val::Percent(100.0),
             height: Val::Percent(100.0),
@@ -32,6 +37,7 @@ fn spawn_menu(mut commands: Commands) {
         },
         children![(
             Button,
+            StartButton,
             Node {
                 width: Val::Px(180.0),
                 height: Val::Px(60.0),
@@ -47,4 +53,31 @@ fn spawn_menu(mut commands: Commands) {
             )]
         )],
     ));
+}
+
+#[derive(Component)]
+struct MenuRoot;
+
+#[derive(Component)]
+struct StartButton;
+
+fn on_start_button_activated(
+    activate: On<Activate>,
+    mut commands: Commands,
+    start_buttons: Query<(), With<StartButton>>,
+    menus: Query<Entity, With<MenuRoot>>,
+) {
+    if start_buttons.get(activate.entity).is_err() {
+        return;
+    }
+
+    for menu in &menus {
+        commands.entity(menu).despawn();
+    }
+
+    load_first_level(&mut commands);
+}
+
+fn load_first_level(_commands: &mut Commands) {
+    // TODO: Load or spawn the first level here.
 }

@@ -1,7 +1,8 @@
 # rl
 
-A minimal Bevy app with the built-in Bevy UI feature enabled. It opens a blank
-black window on desktop and in the browser.
+A minimal Bevy app with the built-in Bevy UI feature enabled. It shows a
+centered Start button on desktop and in the browser. Activating it closes the
+menu and calls a placeholder for loading the first level.
 
 ## Run on desktop
 
