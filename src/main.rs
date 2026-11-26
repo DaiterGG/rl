@@ -3,6 +3,8 @@ use bevy::{
     ui_widgets::{Activate, Button},
 };
 
+mod classes;
+
 fn main() {
     App::new()
         .insert_resource(ClearColor(Color::BLACK))
@@ -78,6 +80,7 @@ fn on_start_button_activated(
     load_first_level(&mut commands);
 }
 
-fn load_first_level(_commands: &mut Commands) {
-    // TODO: Load or spawn the first level here.
+fn load_first_level(commands: &mut Commands) {
+    classes::map::init(commands);
+    classes::player::init(commands);
 }
