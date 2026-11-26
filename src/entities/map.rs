@@ -1,8 +1,8 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use bevy::prelude::*;
 
-use super::enemy::EnemyKind;
+use super::{enemy::EnemyKind, hitbox::Hitbox};
 
 const ENEMY_SPAWN_RADIUS: f32 = 20.0;
 const CHECKERBOARD_HALF_EXTENT: i32 = 32;
@@ -20,7 +20,7 @@ pub enum LevelName {
 pub struct Map {
     pub level: LevelName,
     pub tiles: Vec<IVec2>,
-    pub walls: HashMap<IVec2, ()>,
+    pub walls: HashMap<IVec2, Entity>,
 }
 
 impl Map {
@@ -36,18 +36,68 @@ impl Map {
         }
     }
 
-    pub fn generate_walls(&mut self) {
-        self.walls.clear();
+    pub fn generate_walls(&mut self, commands: &mut Commands) {
+        sync_walls(commands, self);
+    }
+}
 
-        for x in -1..=MAP_WIDTH {
-            self.walls.insert(IVec2::new(x, -1), ());
-            self.walls.insert(IVec2::new(x, MAP_HEIGHT), ());
+pub fn delete_walls(commands: &mut Commands, map: &mut Map, coordinates: Vec<IVec2>) {
+    for coordinate in coordinates {
+        if !map.tiles.contains(&coordinate) {
+            map.tiles.push(coordinate);
+        }
+    }
+
+    sync_walls(commands, map);
+}
+
+fn sync_walls(commands: &mut Commands, map: &mut Map) {
+    let tile_positions: HashSet<_> = map.tiles.iter().copied().collect();
+    let mut wall_positions = HashSet::new();
+    for tile in &map.tiles {
+        for y in -1..=1 {
+            for x in -1..=1 {
+                if x == 0 && y == 0 {
+                    continue;
+                }
+
+                let position = *tile + IVec2::new(x, y);
+                if !tile_positions.contains(&position) {
+                    wall_positions.insert(position);
+                }
+            }
+        }
+    }
+
+    let obsolete_walls: Vec<_> = map
+        .walls
+        .iter()
+        .filter_map(|(position, entity)| {
+            (!wall_positions.contains(position)).then_some((*position, *entity))
+        })
+        .collect();
+
+    for (position, entity) in obsolete_walls {
+        map.walls.remove(&position);
+        commands.entity(entity).despawn();
+    }
+
+    for position in wall_positions {
+        if map.walls.contains_key(&position) {
+            continue;
         }
 
-        for y in 0..MAP_HEIGHT {
-            self.walls.insert(IVec2::new(-1, y), ());
-            self.walls.insert(IVec2::new(MAP_WIDTH, y), ());
-        }
+        let entity = commands
+            .spawn((
+                Sprite::from_color(Color::srgb(0.0, 0.0, 1.0), Vec2::ONE),
+                Transform::from_xyz(position.x as f32, position.y as f32, 0.0),
+                Hitbox {
+                    size: Vec2::ONE,
+                    offset: Vec2::ZERO,
+                },
+            ))
+            .id();
+        map.walls.insert(position, entity);
     }
 }
 
@@ -64,7 +114,7 @@ impl Default for Spawner {
 pub fn init(commands: &mut Commands) {
     commands.spawn(Spawner::default());
     let mut map = Map::new();
-    map.generate_walls();
+    map.generate_walls(commands);
     commands.spawn(map);
     spawn_debug_checkerboard(commands);
     super::player::init(commands, Vec2::new(0.0, 0.0));
