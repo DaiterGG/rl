@@ -3,7 +3,7 @@ use bevy::{
     ui_widgets::{Activate, Button},
 };
 
-mod classes;
+mod entities;
 
 fn main() {
     App::new()
@@ -81,6 +81,6 @@ fn on_start_button_activated(
 }
 
 fn load_first_level(commands: &mut Commands) {
-    classes::map::init(commands);
-    classes::player::init(commands);
+    entities::map::init(commands);
+    entities::player::init(commands);
 }
