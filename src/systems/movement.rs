@@ -36,18 +36,42 @@ pub fn integrate_velocity(
         let current_position = transform.translation.truncate();
         let movement = velocity.0 * delta_seconds;
         let after_position = current_position + movement;
-        let mut overlapping_walls: Vec<_> = map
-            .walls
-            .keys()
-            .copied()
-            .filter(|wall| wall_overlaps(after_position, hitbox, *wall))
-            .collect();
+        let mut overlapping_walls = find_overlapping_walls(map, after_position, hitbox);
         overlapping_walls.sort_by_key(|wall| (wall.x, wall.y));
 
         let position = clamp_to_walls(after_position, movement, hitbox, &overlapping_walls);
         transform.translation.x = position.x;
         transform.translation.y = position.y;
     }
+}
+
+fn find_overlapping_walls(map: &Map, position: Vec2, hitbox: &Hitbox) -> Vec<IVec2> {
+    let hitbox_center = position + hitbox.offset;
+    let half_size = hitbox.size / 2.0 + Vec2::splat(0.5);
+    let mut min_x = (hitbox_center.x - half_size.x).floor() as i32 + 1;
+    let mut max_x = (hitbox_center.x + half_size.x).ceil() as i32 - 1;
+    let mut min_y = (hitbox_center.y - half_size.y).floor() as i32 + 1;
+    let mut max_y = (hitbox_center.y + half_size.y).ceil() as i32 - 1;
+
+    if max_x == min_x {
+        max_x += 1;
+    }
+    if max_y == min_y {
+        max_y += 1;
+    }
+
+    let mut overlapping_walls = Vec::new();
+
+    for y in min_y..=max_y {
+        for x in min_x..=max_x {
+            let wall = IVec2::new(x, y);
+            if map.walls.get(&wall).is_some() && wall_overlaps(position, hitbox, wall) {
+                overlapping_walls.push(wall);
+            }
+        }
+    }
+
+    overlapping_walls
 }
 
 fn wall_overlaps(position: Vec2, hitbox: &Hitbox, wall: IVec2) -> bool {
