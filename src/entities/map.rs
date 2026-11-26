@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use bevy::prelude::*;
 
 use super::enemy::EnemyKind;
@@ -10,7 +12,7 @@ const MAP_HEIGHT: i32 = 20;
 #[derive(Component)]
 pub struct Map {
     pub tiles: Vec<IVec2>,
-    pub walls: Vec<IVec2>,
+    pub walls: HashMap<IVec2, ()>,
 }
 
 impl Map {
@@ -21,7 +23,7 @@ impl Map {
 
         Self {
             tiles,
-            walls: Vec::new(),
+            walls: HashMap::new(),
         }
     }
 
@@ -29,13 +31,13 @@ impl Map {
         self.walls.clear();
 
         for x in -1..=MAP_WIDTH {
-            self.walls.push(IVec2::new(x, -1));
-            self.walls.push(IVec2::new(x, MAP_HEIGHT));
+            self.walls.insert(IVec2::new(x, -1), ());
+            self.walls.insert(IVec2::new(x, MAP_HEIGHT), ());
         }
 
         for y in 0..MAP_HEIGHT {
-            self.walls.push(IVec2::new(-1, y));
-            self.walls.push(IVec2::new(MAP_WIDTH, y));
+            self.walls.insert(IVec2::new(-1, y), ());
+            self.walls.insert(IVec2::new(MAP_WIDTH, y), ());
         }
     }
 }
