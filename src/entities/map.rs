@@ -4,6 +4,41 @@ use super::enemy::EnemyKind;
 
 const ENEMY_SPAWN_RADIUS: f32 = 20.0;
 const CHECKERBOARD_HALF_EXTENT: i32 = 32;
+const MAP_WIDTH: i32 = 20;
+const MAP_HEIGHT: i32 = 20;
+
+#[derive(Component)]
+pub struct Map {
+    pub tiles: Vec<IVec2>,
+    pub walls: Vec<IVec2>,
+}
+
+impl Map {
+    pub fn new() -> Self {
+        let tiles = (0..MAP_HEIGHT)
+            .flat_map(|y| (0..MAP_WIDTH).map(move |x| IVec2::new(x, y)))
+            .collect();
+
+        Self {
+            tiles,
+            walls: Vec::new(),
+        }
+    }
+
+    pub fn generate_walls(&mut self) {
+        self.walls.clear();
+
+        for x in -1..=MAP_WIDTH {
+            self.walls.push(IVec2::new(x, -1));
+            self.walls.push(IVec2::new(x, MAP_HEIGHT));
+        }
+
+        for y in 0..MAP_HEIGHT {
+            self.walls.push(IVec2::new(-1, y));
+            self.walls.push(IVec2::new(MAP_WIDTH, y));
+        }
+    }
+}
 
 #[derive(Component)]
 pub struct Spawner {
@@ -17,6 +52,9 @@ impl Default for Spawner {
 
 pub fn init(commands: &mut Commands) {
     commands.spawn(Spawner::default());
+    let mut map = Map::new();
+    map.generate_walls();
+    commands.spawn(map);
     spawn_debug_checkerboard(commands);
     super::player::init(commands, Vec2::new(0.0, 0.0));
 }
