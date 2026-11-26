@@ -45,6 +45,7 @@ pub fn integrate_velocity(
     }
 }
 
+// a bit schitzo, but optimization
 fn find_overlapping_walls(map: &Map, position: Vec2, hitbox: &Hitbox) -> Vec<IVec2> {
     let hitbox_center = position + hitbox.offset;
     let half_size = hitbox.size / 2.0 + Vec2::splat(0.5);
