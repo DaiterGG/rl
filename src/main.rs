@@ -4,10 +4,12 @@ use bevy::{
 };
 
 mod entities;
+mod systems;
 
 fn main() {
     App::new()
         .insert_resource(ClearColor(Color::BLACK))
+        .init_resource::<systems::debug_ui::DebugUi>()
         .add_plugins(DefaultPlugins.set(WindowPlugin {
             primary_window: Some(Window {
                 title: "rougelike".into(),
@@ -17,17 +19,40 @@ fn main() {
             }),
             ..default()
         }))
+        .add_plugins(systems::input_events::InputEventsPlugin)
+        .init_state::<systems::game_state::GameState>()
         .add_observer(on_start_button_activated)
-        .add_systems(Startup, (spawn_camera, spawn_menu))
+        .add_systems(Startup, (systems::camera::spawn_camera, init_game_world))
+        .add_systems(
+            OnEnter(systems::game_state::GameState::MainMenu),
+            spawn_menu,
+        )
+        .add_systems(
+            OnExit(systems::game_state::GameState::MainMenu),
+            despawn_menu,
+        )
         .add_systems(
             FixedUpdate,
-            entities::map::update.run_if(entities::map::has_pending_enemies),
+            (entities::map::update, systems::collision::projectile_hits)
+                .run_if(in_state(systems::game_state::GameState::GameCombat)),
+        )
+        .add_systems(
+            Update,
+            (
+                systems::movement::apply_player_input
+                    .after(systems::input_events::InputCollectionSet),
+                systems::movement::integrate_velocity,
+                systems::camera::follow_player,
+                systems::debug_ui::draw_hitboxes,
+            )
+                .chain()
+                .run_if(in_state(systems::game_state::GameState::GameCombat)),
         )
         .run();
 }
 
-fn spawn_camera(mut commands: Commands) {
-    commands.spawn(Camera2d);
+fn init_game_world(mut commands: Commands) {
+    entities::map::init(&mut commands);
 }
 
 fn spawn_menu(mut commands: Commands) {
@@ -53,7 +78,7 @@ fn spawn_menu(mut commands: Commands) {
             },
             BackgroundColor(Color::srgb(0.15, 0.25, 0.4)),
             children![(
-                Text::new("Start"),
+                Text::new("Resume"),
                 TextFont::from_font_size(24.0),
                 TextColor(Color::WHITE)
             )]
@@ -69,22 +94,18 @@ struct StartButton;
 
 fn on_start_button_activated(
     activate: On<Activate>,
-    mut commands: Commands,
     start_buttons: Query<(), With<StartButton>>,
-    menus: Query<Entity, With<MenuRoot>>,
+    mut next_state: ResMut<NextState<systems::game_state::GameState>>,
 ) {
     if start_buttons.get(activate.entity).is_err() {
         return;
     }
 
+    next_state.set(systems::game_state::GameState::GameCombat);
+}
+
+fn despawn_menu(mut commands: Commands, menus: Query<Entity, With<MenuRoot>>) {
     for menu in &menus {
         commands.entity(menu).despawn();
     }
-
-    load_first_level(&mut commands);
-}
-
-fn load_first_level(commands: &mut Commands) {
-    entities::map::init(commands);
-    entities::player::init(commands);
 }

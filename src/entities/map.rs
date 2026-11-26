@@ -1,12 +1,41 @@
 use bevy::prelude::*;
 
-#[derive(Component, Default)]
+use super::enemy::EnemyKind;
+
+const ENEMY_SPAWN_RADIUS: f32 = 20.0;
+const CHECKERBOARD_HALF_EXTENT: i32 = 32;
+
+#[derive(Component)]
 pub struct Spawner {
-    enemy_bucket: usize,
+    enemy_bucket: u32,
+}
+impl Default for Spawner {
+    fn default() -> Self {
+        Self { enemy_bucket: 3 }
+    }
 }
 
 pub fn init(commands: &mut Commands) {
     commands.spawn(Spawner::default());
+    spawn_debug_checkerboard(commands);
+    super::player::init(commands, Vec2::new(0.0, 0.0));
+}
+
+fn spawn_debug_checkerboard(commands: &mut Commands) {
+    for y in -CHECKERBOARD_HALF_EXTENT..CHECKERBOARD_HALF_EXTENT {
+        for x in -CHECKERBOARD_HALF_EXTENT..CHECKERBOARD_HALF_EXTENT {
+            let color = if (x + y).rem_euclid(2) == 0 {
+                Color::srgb(0.16, 0.16, 0.18)
+            } else {
+                Color::srgb(0.22, 0.22, 0.24)
+            };
+
+            commands.spawn((
+                Sprite::from_color(color, Vec2::ONE),
+                Transform::from_xyz(x as f32, y as f32, -1.0),
+            ));
+        }
+    }
 }
 
 impl Spawner {
@@ -14,31 +43,25 @@ impl Spawner {
         self.enemy_bucket = self.enemy_bucket.saturating_add(1);
     }
 
-    fn take_pending_enemy(&mut self) -> bool {
+    fn take_pending_enemy(&mut self) -> Option<EnemyKind> {
         if self.enemy_bucket == 0 {
-            return false;
+            return None;
         }
 
         self.enemy_bucket -= 1;
-        true
+        Some(if rand::random::<bool>() {
+            EnemyKind::Creep
+        } else {
+            EnemyKind::Launcher
+        })
     }
 }
 
-pub fn has_pending_enemies(spawners: Query<&Spawner>) -> bool {
-    let mut spawners = spawners.iter();
-    let Some(spawner) = spawners.next() else {
-        return false;
-    };
-
-    assert!(
-        spawners.next().is_none(),
-        "Expected at most one Spawner component, found multiple"
-    );
-
-    spawner.enemy_bucket > 0
-}
-
-pub fn update(mut commands: Commands, mut spawners: Query<&mut Spawner>) {
+pub fn update(
+    mut commands: Commands,
+    mut spawners: Query<&mut Spawner>,
+    players: Query<&Transform, With<super::player::Player>>,
+) {
     let mut spawners = spawners.iter_mut();
     let Some(mut spawner) = spawners.next() else {
         return;
@@ -49,7 +72,24 @@ pub fn update(mut commands: Commands, mut spawners: Query<&mut Spawner>) {
         "Expected at most one Spawner component, found multiple"
     );
 
-    if spawner.take_pending_enemy() {
-        super::enemy::spawn(&mut commands);
+    let mut players = players.iter();
+    let Some(player_position) = players.next() else {
+        return;
+    };
+
+    assert!(
+        players.next().is_none(),
+        "Expected at most one Player component, found multiple"
+    );
+
+    if let Some(kind) = spawner.take_pending_enemy() {
+        let angle = rand::random_range(0.0..std::f32::consts::TAU);
+        let radius = ENEMY_SPAWN_RADIUS * rand::random::<f32>().sqrt();
+        let offset = Vec2::new(angle.cos(), angle.sin()) * radius;
+        super::enemy::spawn(
+            &mut commands,
+            kind,
+            player_position.translation.truncate() + offset,
+        );
     }
 }

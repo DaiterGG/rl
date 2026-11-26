@@ -1,9 +1,17 @@
 use bevy::prelude::*;
 
-use super::map::Spawner;
+use super::{health::Hp, hitbox::Hitbox, map::Spawner, velocity::Velocity};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EnemyKind {
+    Creep,
+    Launcher,
+}
 
 #[derive(Component)]
-pub struct Enemy;
+pub struct Enemy {
+    pub kind: EnemyKind,
+}
 
 impl Enemy {
     pub fn on_death(&self, spawner: &mut Spawner) {
@@ -11,6 +19,29 @@ impl Enemy {
     }
 }
 
-pub fn spawn(commands: &mut Commands) {
-    commands.spawn(Enemy);
+pub fn spawn(commands: &mut Commands, kind: EnemyKind, position: Vec2) -> Entity {
+    let entity = commands
+        .spawn((
+            Enemy { kind },
+            Hp(1),
+            Hitbox {
+                size: Vec2::ONE,
+                offset: Vec2::ZERO,
+            },
+            Transform::from_translation(position.extend(0.0)),
+            Velocity(Vec2::ZERO),
+            Sprite::default(),
+        ))
+        .id();
+
+    match kind {
+        EnemyKind::Creep => {
+            //todo: Add creep-specific components and data.
+        }
+        EnemyKind::Launcher => {
+            //todo: Add launcher-specific components and data.
+        }
+    }
+
+    entity
 }
