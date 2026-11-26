@@ -9,8 +9,16 @@ const CHECKERBOARD_HALF_EXTENT: i32 = 32;
 const MAP_WIDTH: i32 = 20;
 const MAP_HEIGHT: i32 = 20;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LevelName {
+    Level1,
+    Level2,
+    Level3,
+}
+
 #[derive(Component)]
 pub struct Map {
+    pub level: LevelName,
     pub tiles: Vec<IVec2>,
     pub walls: HashMap<IVec2, ()>,
 }
@@ -22,6 +30,7 @@ impl Map {
             .collect();
 
         Self {
+            level: LevelName::Level1,
             tiles,
             walls: HashMap::new(),
         }
