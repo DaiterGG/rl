@@ -19,6 +19,10 @@ fn main() {
         }))
         .add_observer(on_start_button_activated)
         .add_systems(Startup, (spawn_camera, spawn_menu))
+        .add_systems(
+            Update,
+            entities::map::update.run_if(entities::map::has_pending_enemies),
+        )
         .run();
 }
 

@@ -1,11 +1,13 @@
 use bevy::prelude::*;
 
+use super::map::Spawner;
+
 #[derive(Component)]
 pub struct Enemy;
 
 impl Enemy {
-    pub fn on_death(&self) {
-        //todo: Define enemy death behavior.
+    pub fn on_death(&self, spawner: &mut Spawner) {
+        spawner.register_enemy_death();
     }
 }
 
