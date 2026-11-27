@@ -2,11 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 use bevy::prelude::*;
 
-use crate::entities::{
-    gun::Gun,
-    inventory::Inventory,
-    player::{MovementInput, Player},
-};
+use crate::entities::{gun::Gun, inventory::Inventory, player::Player};
 
 use super::debug_ui::DebugUi;
 
@@ -47,7 +43,7 @@ pub enum InputPhase {
 }
 
 impl InputPhase {
-    pub fn is_down(self) -> bool {
+    pub fn is_pressed(self) -> bool {
         matches!(self, Self::Pressed | Self::Held)
     }
 }
@@ -131,6 +127,14 @@ impl InputState {
             .copied()
             .unwrap_or(InputPhase::Idle)
     }
+
+    pub fn binding_is_pressed(&self, binding: InputBinding) -> bool {
+        self.binding_phase(binding).is_pressed()
+    }
+
+    pub fn is_pressed(&self, action: InputAction) -> bool {
+        self.action_phase(action).is_pressed()
+    }
 }
 
 fn transition_phase(was_down: bool, is_down: bool) -> InputPhase {
@@ -170,7 +174,6 @@ fn collect_input_state(
     mouse: Res<ButtonInput<MouseButton>>,
     bindings: Res<InputBindings>,
     mut input_state: ResMut<InputState>,
-    mut player_inputs: Query<&mut MovementInput, With<Player>>,
 ) {
     let previous_bindings = std::mem::take(&mut input_state.bindings);
     let previous_actions = std::mem::take(&mut input_state.actions);
@@ -181,7 +184,7 @@ fn collect_input_state(
     for (binding, action) in &bindings.bindings {
         let previous = previous_bindings.get(binding).copied();
         if let Some(previous) = previous {
-            if previous.action != *action && previous.phase.is_down() {
+            if previous.action != *action && previous.phase.is_pressed() {
                 transitions.push(InputTransition {
                     binding: *binding,
                     action: previous.action,
@@ -192,7 +195,7 @@ fn collect_input_state(
 
         let is_down = binding_is_down(*binding, &keyboard, &mouse);
         let was_down =
-            previous.is_some_and(|state| state.action == *action && state.phase.is_down());
+            previous.is_some_and(|state| state.action == *action && state.phase.is_pressed());
         let phase = transition_phase(was_down, is_down);
 
         if is_down {
@@ -215,7 +218,7 @@ fn collect_input_state(
     }
 
     for (binding, previous) in &previous_bindings {
-        if !bindings.bindings.contains_key(binding) && previous.phase.is_down() {
+        if !bindings.bindings.contains_key(binding) && previous.phase.is_pressed() {
             next_bindings.insert(
                 *binding,
                 BindingState {
@@ -235,7 +238,7 @@ fn collect_input_state(
     for action in InputAction::ALL {
         let was_down = previous_actions
             .get(&action)
-            .is_some_and(|phase| phase.is_down());
+            .is_some_and(|phase| phase.is_pressed());
         next_actions.insert(
             action,
             transition_phase(was_down, active_actions.contains(&action)),
@@ -245,25 +248,6 @@ fn collect_input_state(
     input_state.bindings = next_bindings;
     input_state.actions = next_actions;
     input_state.pending_transitions.extend(transitions);
-
-    let mut direction = Vec2::ZERO;
-    if input_state.action_phase(InputAction::MoveUp).is_down() {
-        direction.y += 1.0;
-    }
-    if input_state.action_phase(InputAction::MoveDown).is_down() {
-        direction.y -= 1.0;
-    }
-    if input_state.action_phase(InputAction::MoveLeft).is_down() {
-        direction.x -= 1.0;
-    }
-    if input_state.action_phase(InputAction::MoveRight).is_down() {
-        direction.x += 1.0;
-    }
-    direction = direction.normalize_or_zero();
-
-    for mut player_input in &mut player_inputs {
-        player_input.0 = direction;
-    }
 }
 
 fn dispatch_input_transitions(mut input_state: ResMut<InputState>, mut commands: Commands) {

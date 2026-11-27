@@ -10,7 +10,6 @@ pub fn init(commands: &mut Commands, position: Vec2) {
         Player,
         Inventory::default(),
         Hp(1),
-        MovementInput(Vec2::ZERO),
         Velocity(Vec2::ZERO),
         Hitbox {
             size: Vec2::ONE,
@@ -20,6 +19,3 @@ pub fn init(commands: &mut Commands, position: Vec2) {
         Sprite::from_color(Color::srgb(0., 0.9, 0.), Vec2::new(1.0, 1.0)),
     ));
 }
-
-#[derive(Component, Default)]
-pub struct MovementInput(pub Vec2);
