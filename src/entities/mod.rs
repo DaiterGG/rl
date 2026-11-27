@@ -1,3 +1,4 @@
+pub mod bullet;
 pub mod enemy;
 pub mod gun;
 pub mod health;
