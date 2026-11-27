@@ -11,7 +11,7 @@ use crate::entities::{
 
 pub fn projectile_hits(
     projectiles: Query<(&Projectile, &Transform, &Hitbox, &Damage)>,
-    bullets: Query<(&Bullet, &Transform, &Hitbox)>,
+    bullets: Query<(Entity, &Bullet, &Transform, &Hitbox)>,
     mut targets: Query<(
         &Transform,
         &Hitbox,
@@ -19,6 +19,7 @@ pub fn projectile_hits(
         Option<&Player>,
         Option<&Enemy>,
     )>,
+    mut commands: Commands,
 ) {
     for (projectile, projectile_transform, projectile_hitbox, damage) in &projectiles {
         for (target_transform, target_hitbox, mut hp, player, enemy) in &mut targets {
@@ -41,7 +42,7 @@ pub fn projectile_hits(
         }
     }
 
-    for (bullet, bullet_transform, bullet_hitbox) in &bullets {
+    for (bullet_entity, bullet, bullet_transform, bullet_hitbox) in &bullets {
         for (target_transform, target_hitbox, mut hp, _, enemy) in &mut targets {
             if enemy.is_some()
                 && overlaps(
@@ -52,6 +53,8 @@ pub fn projectile_hits(
                 )
             {
                 hp.0 = hp.0.saturating_sub(bullet.damage);
+                commands.entity(bullet_entity).despawn();
+                break;
             }
         }
     }
