@@ -1,21 +1,33 @@
 use bevy::prelude::*;
 
-use super::{health::Hp, hitbox::Hitbox, inventory::Inventory, velocity::Velocity};
+use super::{
+    gun::{self, GunKind},
+    health::Hp,
+    hitbox::Hitbox,
+    inventory::Inventory,
+    velocity::Velocity,
+};
 
 #[derive(Component)]
 pub struct Player;
 
 pub fn init(commands: &mut Commands, position: Vec2) {
-    commands.spawn((
-        Player,
-        Inventory::default(),
-        Hp(1),
-        Velocity(Vec2::ZERO),
-        Hitbox {
-            size: Vec2::ONE,
-            offset: Vec2::ZERO,
-        },
-        Transform::from_translation(position.extend(0.0)),
-        Sprite::from_color(Color::srgb(0., 0.9, 0.), Vec2::new(1.0, 1.0)),
-    ));
+    let player = commands
+        .spawn((
+            Player,
+            Hp(1),
+            Velocity(Vec2::ZERO),
+            Hitbox {
+                size: Vec2::ONE,
+                offset: Vec2::ZERO,
+            },
+            Transform::from_translation(position.extend(0.0)),
+            Sprite::from_color(Color::srgb(0., 0.9, 0.), Vec2::new(1.0, 1.0)),
+        ))
+        .id();
+
+    let pistol = gun::spawn(commands, player, GunKind::Pistol, Vec2::ZERO);
+    commands.entity(player).insert(Inventory {
+        slots: [Some(pistol), None],
+    });
 }
