@@ -14,7 +14,6 @@ struct PushBody {
     entity: Entity,
     center: Vec2,
     radius: f32,
-    velocity: Vec2,
 }
 
 pub fn apply_player_input(mut players: Query<(&MovementInput, &mut Velocity), With<Player>>) {
@@ -36,56 +35,65 @@ pub fn separate_overlapping_hitboxes(
         return;
     }
 
-    let mut players: Vec<_> = hitboxes
-        .p0()
-        .iter()
-        .map(|(entity, transform, hitbox, velocity)| PushBody {
-            entity,
-            center: transform.translation.truncate() + velocity.0 * delta_seconds + hitbox.offset,
-            radius: hitbox.size.length() / 2.0,
-            velocity: velocity.0,
-        })
-        .collect();
-    let mut enemies: Vec<_> = hitboxes
+    let (player, mut player_velocity) = {
+        let mut players = hitboxes.p0().iter();
+        let Some((entity, transform, hitbox, velocity)) = players.next() else {
+            return;
+        };
+        assert!(
+            players.next().is_none(),
+            "Expected at most one Player component, found multiple"
+        );
+
+        (
+            PushBody {
+                entity,
+                center: transform.translation.truncate()
+                    + velocity.0 * delta_seconds
+                    + hitbox.offset,
+                radius: hitbox.size.length() / 2.0,
+            },
+            velocity.0,
+        )
+    };
+    let enemies: Vec<_> = hitboxes
         .p1()
         .iter()
         .map(|(entity, transform, hitbox, velocity)| PushBody {
             entity,
             center: transform.translation.truncate() + velocity.0 * delta_seconds + hitbox.offset,
             radius: hitbox.size.length() / 2.0,
-            velocity: velocity.0,
         })
         .collect();
 
-    for player in &mut players {
-        for enemy in &mut enemies {
-            let between_centers = enemy.center - player.center;
-            let distance = between_centers.length();
-            let minimum_distance = player.radius + enemy.radius;
-
-            if distance >= minimum_distance {
-                continue;
-            }
-
-            let direction = if distance > f32::EPSILON {
-                between_centers / distance
-            } else {
-                Vec2::X
-            };
-            let push = direction * ((minimum_distance - distance) / 2.0);
-            let velocity_change = push / delta_seconds;
-            player.velocity -= velocity_change;
-            enemy.velocity += velocity_change;
-        }
-    }
-
     let mut velocities = hitboxes.p2();
-    for body in players.into_iter().chain(enemies) {
-        let mut velocity_component = velocities
-            .get_mut(body.entity)
-            .expect("A hitbox entity should remain queryable during separation");
-        velocity_component.0 = body.velocity;
+    for enemy in enemies {
+        let between_centers = enemy.center - player.center;
+        let distance = between_centers.length();
+        let minimum_distance = player.radius + enemy.radius;
+
+        if distance >= minimum_distance {
+            continue;
+        }
+
+        let direction = if distance > f32::EPSILON {
+            between_centers / distance
+        } else {
+            Vec2::X
+        };
+        let push = direction * ((minimum_distance - distance) / 2.0);
+        let velocity_change = push / delta_seconds;
+        player_velocity -= velocity_change;
+        let mut enemy_velocity = velocities
+            .get_mut(enemy.entity)
+            .expect("An enemy should remain queryable during separation");
+        enemy_velocity.0 += velocity_change;
     }
+
+    let mut velocity = velocities
+        .get_mut(player.entity)
+        .expect("The player should remain queryable during separation");
+    velocity.0 = player_velocity;
 }
 
 pub fn integrate_velocity(
