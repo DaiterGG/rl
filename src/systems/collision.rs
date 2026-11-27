@@ -4,14 +4,17 @@ use crate::entities::{
     bullet::Bullet,
     health::Hp,
     hitbox::{CollisionResponse, Hitbox},
+    map::Wall,
 };
 
 pub fn bullet_hits(
-    bullets: Query<(Entity, &Bullet, &Transform, &Hitbox)>,
+    mut bullets: Query<(Entity, &mut Bullet, &Transform, &Hitbox)>,
     mut targets: Query<(&Transform, &Hitbox, &mut Hp)>,
+    walls: Query<(&Transform, &Hitbox), With<Wall>>,
     mut commands: Commands,
 ) {
-    for (bullet_entity, bullet, bullet_transform, bullet_hitbox) in &bullets {
+    for (bullet_entity, mut bullet, bullet_transform, bullet_hitbox) in &mut bullets {
+        let mut hit = false;
         for (target_transform, target_hitbox, mut hp) in &mut targets {
             if bullet_hitbox.kind.response_to(target_hitbox.kind) == CollisionResponse::Damage
                 && overlaps(
@@ -22,6 +25,27 @@ pub fn bullet_hits(
                 )
             {
                 hp.0 = hp.0.saturating_sub(bullet.damage);
+                bullet.on_hit();
+                commands.entity(bullet_entity).despawn();
+                hit = true;
+                break;
+            }
+        }
+
+        if hit {
+            continue;
+        }
+
+        for (wall_transform, wall_hitbox) in &walls {
+            if bullet_hitbox.kind.response_to(wall_hitbox.kind) == CollisionResponse::Block
+                && overlaps(
+                    bullet_transform.translation.truncate(),
+                    bullet_hitbox,
+                    wall_transform.translation.truncate(),
+                    wall_hitbox,
+                )
+            {
+                bullet.on_hit();
                 commands.entity(bullet_entity).despawn();
                 break;
             }

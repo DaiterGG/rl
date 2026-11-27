@@ -41,6 +41,12 @@ pub struct Bullet {
     pub damage: u32,
 }
 
+impl Bullet {
+    pub fn on_hit(&mut self) {
+        //todo
+    }
+}
+
 pub fn spawn(
     commands: &mut Commands,
     kind: BulletKind,
