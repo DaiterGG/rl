@@ -10,6 +10,12 @@ pub struct Gun {
     pub kind: GunKind,
 }
 
+impl Gun {
+    pub fn shoot(&mut self) {
+        //todo
+    }
+}
+
 pub fn spawn(commands: &mut Commands, parent: Entity, kind: GunKind, position: Vec2) -> Entity {
     commands
         .spawn((

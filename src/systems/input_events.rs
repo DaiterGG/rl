@@ -2,7 +2,11 @@ use std::collections::HashMap;
 
 use bevy::prelude::*;
 
-use crate::entities::{player::MovementInput, player::Player};
+use crate::entities::{
+    gun::Gun,
+    inventory::Inventory,
+    player::{MovementInput, Player},
+};
 
 use super::debug_ui::DebugUi;
 
@@ -16,6 +20,7 @@ pub enum InputAction {
     MoveDown,
     MoveLeft,
     MoveRight,
+    Attack,
 }
 
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -24,6 +29,7 @@ pub struct InputCollectionSet;
 #[derive(Resource)]
 pub struct InputBindings {
     bindings: HashMap<KeyCode, InputAction>,
+    mouse_bindings: HashMap<MouseButton, InputAction>,
 }
 
 impl Default for InputBindings {
@@ -40,7 +46,12 @@ impl Default for InputBindings {
             (KeyCode::ArrowRight, InputAction::MoveRight),
         ]);
 
-        Self { bindings }
+        let mouse_bindings = HashMap::from([(MouseButton::Left, InputAction::Attack)]);
+
+        Self {
+            bindings,
+            mouse_bindings,
+        }
     }
 }
 
@@ -72,9 +83,12 @@ impl Plugin for InputEventsPlugin {
 
 fn dispatch_keyboard_events(
     keyboard: Res<ButtonInput<KeyCode>>,
+    mouse: Res<ButtonInput<MouseButton>>,
     bindings: Res<InputBindings>,
     mut commands: Commands,
     mut player_inputs: Query<&mut MovementInput, With<Player>>,
+    player_inventories: Query<&Inventory, With<Player>>,
+    mut guns: Query<&mut Gun>,
 ) {
     let mut direction = Vec2::ZERO;
 
@@ -88,6 +102,18 @@ fn dispatch_keyboard_events(
             InputAction::MoveLeft if keyboard.pressed(*key) => direction.x -= 1.0,
             InputAction::MoveRight if keyboard.pressed(*key) => direction.x += 1.0,
             _ => {}
+        }
+    }
+
+    for (button, action) in &bindings.mouse_bindings {
+        if matches!(action, InputAction::Attack) && mouse.just_pressed(*button) {
+            for inventory in &player_inventories {
+                if let Some(gun_entity) = inventory.slots.iter().flatten().next() {
+                    guns.get_mut(*gun_entity)
+                        .expect("An occupied inventory slot should reference a Gun")
+                        .shoot();
+                }
+            }
         }
     }
 
