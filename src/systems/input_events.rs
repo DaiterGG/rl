@@ -2,8 +2,6 @@ use std::collections::{HashMap, HashSet};
 
 use bevy::prelude::*;
 
-use crate::entities::{gun::Gun, inventory::Inventory, player::Player};
-
 use super::debug_ui::DebugUi;
 
 #[derive(Clone, Copy, Debug, Hash, PartialEq, Eq)]
@@ -256,27 +254,13 @@ fn dispatch_input_transitions(mut input_state: ResMut<InputState>, mut commands:
     }
 }
 
-fn handle_input_transition(
-    transition: On<InputTransition>,
-    mut debug_ui: ResMut<DebugUi>,
-    player_inventories: Query<&Inventory, With<Player>>,
-    mut guns: Query<&mut Gun>,
-) {
+fn handle_input_transition(transition: On<InputTransition>, mut debug_ui: ResMut<DebugUi>) {
     if transition.phase != InputPhase::Pressed {
         return;
     }
 
     match transition.action {
         InputAction::ToggleDebugUi => debug_ui.enabled = !debug_ui.enabled,
-        InputAction::Attack => {
-            for inventory in &player_inventories {
-                if let Some(gun_entity) = inventory.slots.iter().flatten().next() {
-                    guns.get_mut(*gun_entity)
-                        .expect("An occupied inventory slot should reference a Gun")
-                        .shoot();
-                }
-            }
-        }
         _ => {}
     }
 }
