@@ -16,20 +16,27 @@ pub fn apply_player_input(mut players: Query<(&MovementInput, &mut Velocity), Wi
 }
 
 pub fn separate_overlapping_hitboxes(
+    time: Res<Time>,
     mut hitboxes: ParamSet<(
-        Query<(Entity, &Transform, &Hitbox), Without<Wall>>,
-        Query<&mut Transform, Without<Wall>>,
+        Query<(Entity, &Transform, &Hitbox, &Velocity), Without<Wall>>,
+        Query<&mut Velocity, Without<Wall>>,
     )>,
 ) {
+    let delta_seconds = time.delta_secs();
+    if delta_seconds <= f32::EPSILON {
+        return;
+    }
+
     let mut bodies: Vec<_> = hitboxes
         .p0()
         .iter()
-        .map(|(entity, transform, hitbox)| {
+        .map(|(entity, transform, hitbox, velocity)| {
             (
                 entity,
-                transform.translation.truncate(),
+                transform.translation.truncate() + velocity.0 * delta_seconds,
                 hitbox.offset,
                 hitbox.size.length() / 2.0,
+                velocity.0,
             )
         })
         .collect();
@@ -53,18 +60,18 @@ pub fn separate_overlapping_hitboxes(
                 Vec2::X
             };
             let push = direction * ((minimum_distance - distance) / 2.0);
-            first.1 -= push;
-            second.1 += push;
+            let velocity_change = push / delta_seconds;
+            first.4 -= velocity_change;
+            second.4 += velocity_change;
         }
     }
 
-    let mut transforms = hitboxes.p1();
-    for (entity, position, _, _) in bodies {
-        let mut transform = transforms
+    let mut velocities = hitboxes.p1();
+    for (entity, _, _, _, velocity) in bodies {
+        let mut velocity_component = velocities
             .get_mut(entity)
             .expect("A hitbox entity should remain queryable during separation");
-        transform.translation.x = position.x;
-        transform.translation.y = position.y;
+        velocity_component.0 = velocity;
     }
 }
 
