@@ -1,6 +1,7 @@
 use bevy::prelude::*;
 
 use crate::entities::{
+    enemy::Enemy,
     hitbox::Hitbox,
     map::{Map, Wall},
     player::{MovementInput, Player},
@@ -8,6 +9,15 @@ use crate::entities::{
 };
 
 const PLAYER_SPEED: f32 = 10.0;
+
+struct PushBody {
+    entity: Entity,
+    center: Vec2,
+    radius: f32,
+    velocity: Vec2,
+    is_player: bool,
+    is_enemy: bool,
+}
 
 pub fn apply_player_input(mut players: Query<(&MovementInput, &mut Velocity), With<Player>>) {
     for (input, mut velocity) in &mut players {
@@ -18,7 +28,17 @@ pub fn apply_player_input(mut players: Query<(&MovementInput, &mut Velocity), Wi
 pub fn separate_overlapping_hitboxes(
     time: Res<Time>,
     mut hitboxes: ParamSet<(
-        Query<(Entity, &Transform, &Hitbox, &Velocity), Without<Wall>>,
+        Query<
+            (
+                Entity,
+                &Transform,
+                &Hitbox,
+                &Velocity,
+                Option<&Player>,
+                Option<&Enemy>,
+            ),
+            Without<Wall>,
+        >,
         Query<&mut Velocity, Without<Wall>>,
     )>,
 ) {
@@ -30,14 +50,19 @@ pub fn separate_overlapping_hitboxes(
     let mut bodies: Vec<_> = hitboxes
         .p0()
         .iter()
-        .map(|(entity, transform, hitbox, velocity)| {
-            (
+        .filter_map(|(entity, transform, hitbox, velocity, player, enemy)| {
+            let is_player = player.is_some();
+            let is_enemy = enemy.is_some();
+            (is_player || is_enemy).then_some(PushBody {
                 entity,
-                transform.translation.truncate() + velocity.0 * delta_seconds,
-                hitbox.offset,
-                hitbox.size.length() / 2.0,
-                velocity.0,
-            )
+                center: transform.translation.truncate()
+                    + velocity.0 * delta_seconds
+                    + hitbox.offset,
+                radius: hitbox.size.length() / 2.0,
+                velocity: velocity.0,
+                is_player,
+                is_enemy,
+            })
         })
         .collect();
 
@@ -46,9 +71,15 @@ pub fn separate_overlapping_hitboxes(
             let (before_second, from_second) = bodies.split_at_mut(second_index);
             let first = &mut before_second[first_index];
             let second = &mut from_second[0];
-            let between_centers = (second.1 + second.2) - (first.1 + first.2);
+            let is_player_enemy_pair =
+                (first.is_player && second.is_enemy) || (first.is_enemy && second.is_player);
+            if !is_player_enemy_pair {
+                continue;
+            }
+
+            let between_centers = second.center - first.center;
             let distance = between_centers.length();
-            let minimum_distance = first.3 + second.3;
+            let minimum_distance = first.radius + second.radius;
 
             if distance >= minimum_distance {
                 continue;
@@ -61,17 +92,17 @@ pub fn separate_overlapping_hitboxes(
             };
             let push = direction * ((minimum_distance - distance) / 2.0);
             let velocity_change = push / delta_seconds;
-            first.4 -= velocity_change;
-            second.4 += velocity_change;
+            first.velocity -= velocity_change;
+            second.velocity += velocity_change;
         }
     }
 
     let mut velocities = hitboxes.p1();
-    for (entity, _, _, _, velocity) in bodies {
+    for body in bodies {
         let mut velocity_component = velocities
-            .get_mut(entity)
+            .get_mut(body.entity)
             .expect("A hitbox entity should remain queryable during separation");
-        velocity_component.0 = velocity;
+        velocity_component.0 = body.velocity;
     }
 }
 
