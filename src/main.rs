@@ -33,7 +33,7 @@ fn main() {
         )
         .add_systems(
             FixedUpdate,
-            (entities::map::update, systems::collision::projectile_hits)
+            (entities::map::update, systems::collision::bullet_hits)
                 .run_if(in_state(systems::game_state::GameState::GameCombat)),
         )
         .add_systems(

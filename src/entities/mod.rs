@@ -6,5 +6,4 @@ pub mod hitbox;
 pub mod inventory;
 pub mod map;
 pub mod player;
-pub mod projectile;
 pub mod velocity;
