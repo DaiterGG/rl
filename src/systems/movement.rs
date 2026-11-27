@@ -1,12 +1,6 @@
 use bevy::prelude::*;
 
-use crate::entities::{
-    enemy::Enemy,
-    hitbox::{CollisionResponse, Hitbox},
-    map::{Map, Wall},
-    player::Player,
-    velocity::Velocity,
-};
+use crate::entities::{enemy::Enemy, player::Player, velocity::Velocity};
 use crate::systems::input_events::{InputAction, InputState};
 
 const PLAYER_SPEED: f32 = 10.0;
@@ -40,79 +34,5 @@ pub fn apply_player_input(
 
     for mut player_velocity in &mut players {
         player_velocity.0 = velocity;
-    }
-}
-
-pub fn separate_overlapping_hitboxes(
-    time: Res<Time>,
-    mut players: Query<(&Transform, &Hitbox, &mut Velocity), With<Player>>,
-    mut enemies: Query<(&Transform, &Hitbox, &mut Velocity), (With<Enemy>, Without<Player>)>,
-) {
-    let delta_seconds = time.delta_secs();
-    if delta_seconds <= f32::EPSILON {
-        return;
-    }
-
-    let (player_transform, player_hitbox, mut player_velocity) = players
-        .single_mut()
-        .expect("Expected exactly one Player component");
-    let player_center = player_transform.translation.truncate()
-        + player_velocity.0 * delta_seconds
-        + player_hitbox.offset;
-    let player_radius = player_hitbox.size.length() / 2.0;
-
-    for (enemy_transform, enemy_hitbox, mut enemy_velocity) in &mut enemies {
-        if player_hitbox.kind.response_to(enemy_hitbox.kind) != CollisionResponse::Push {
-            continue;
-        }
-
-        let enemy_center = enemy_transform.translation.truncate()
-            + enemy_velocity.0 * delta_seconds
-            + enemy_hitbox.offset;
-        let between_centers = enemy_center - player_center;
-        let distance = between_centers.length();
-        let minimum_distance = player_radius + enemy_hitbox.size.length() / 2.0;
-
-        if distance >= minimum_distance {
-            continue;
-        }
-
-        let direction = if distance > f32::EPSILON {
-            between_centers / distance
-        } else {
-            Vec2::X
-        };
-        let push = direction * ((minimum_distance - distance) / 2.0);
-        let velocity_change = push / delta_seconds;
-        player_velocity.0 -= velocity_change;
-        enemy_velocity.0 += velocity_change;
-    }
-}
-
-pub fn integrate_velocity(
-    time: Res<Time>,
-    maps: Query<&Map>,
-    mut movers: Query<(&mut Transform, &Velocity, &Hitbox)>,
-) {
-    let mut maps = maps.iter();
-    let Some(map) = maps.next() else {
-        return;
-    };
-
-    assert!(
-        maps.next().is_none(),
-        "Expected at most one Map component, found multiple"
-    );
-
-    let delta_seconds = time.delta_secs();
-    for (mut transform, velocity, hitbox) in &mut movers {
-        let position = velocity.next_position(
-            transform.translation.truncate(),
-            delta_seconds,
-            hitbox,
-            &map.walls,
-        );
-        transform.translation.x = position.x;
-        transform.translation.y = position.y;
     }
 }

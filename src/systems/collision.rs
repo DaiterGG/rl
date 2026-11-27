@@ -2,10 +2,62 @@ use bevy::prelude::*;
 
 use crate::entities::{
     bullet::Bullet,
+    enemy::Enemy,
     health::Hp,
     hitbox::{CollisionResponse, Hitbox},
     map::Wall,
+    player::Player,
+    velocity::Velocity,
 };
+
+pub fn resolve_entity_pushes(
+    time: Res<Time>,
+    mut players: Query<(&Transform, &Hitbox, &mut Velocity), With<Player>>,
+    mut enemies: Query<(&Transform, &Hitbox, &mut Velocity), (With<Enemy>, Without<Player>)>,
+) {
+    let delta_seconds = time.delta_secs();
+    if delta_seconds <= f32::EPSILON {
+        return;
+    }
+
+    let (player_transform, player_hitbox, mut player_velocity) = players
+        .single_mut()
+        .expect("Expected exactly one Player component");
+    let player_center = player_transform.translation.truncate()
+        + player_velocity.0 * delta_seconds
+        + player_hitbox.offset;
+    let player_radius = player_hitbox.size.length() / 2.0;
+
+    for (enemy_transform, enemy_hitbox, mut enemy_velocity) in &mut enemies {
+        if player_hitbox.kind.response_to(enemy_hitbox.kind) != CollisionResponse::Push {
+            continue;
+        }
+
+        let enemy_center = enemy_transform.translation.truncate()
+            + enemy_velocity.0 * delta_seconds
+            + enemy_hitbox.offset;
+        let between_centers = enemy_center - player_center;
+        let distance = between_centers.length();
+        let minimum_distance = player_radius + enemy_hitbox.size.length() / 2.0;
+
+        if distance >= minimum_distance {
+            continue;
+        }
+
+        let direction = if distance > f32::EPSILON {
+            between_centers / distance
+        } else {
+            Vec2::X
+        };
+        Velocity::resolve_push(
+            &mut player_velocity,
+            &mut enemy_velocity,
+            direction,
+            minimum_distance - distance,
+            delta_seconds,
+        );
+    }
+}
 
 pub fn bullet_hits(
     mut bullets: Query<(Entity, &mut Bullet, &Transform, &Hitbox)>,

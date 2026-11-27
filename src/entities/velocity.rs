@@ -2,12 +2,27 @@ use std::collections::HashMap;
 
 use bevy::prelude::*;
 
-use super::hitbox::{CollisionResponse, Hitbox, HitboxKind};
+use super::{
+    hitbox::{CollisionResponse, Hitbox, HitboxKind},
+    map::Map,
+};
 
 #[derive(Component, Default)]
 pub struct Velocity(pub Vec2);
 
 impl Velocity {
+    pub fn resolve_push(
+        first: &mut Self,
+        second: &mut Self,
+        direction: Vec2,
+        penetration: f32,
+        delta_seconds: f32,
+    ) {
+        let velocity_change = direction * (penetration / (2.0 * delta_seconds));
+        first.0 -= velocity_change;
+        second.0 += velocity_change;
+    }
+
     pub fn next_position(
         &self,
         position: Vec2,
@@ -33,6 +48,34 @@ impl Velocity {
         overlapping_walls.sort_by_key(|wall| (wall.x, wall.y));
 
         clamp_to_walls(position, movement, hitbox, &overlapping_walls)
+    }
+}
+
+pub fn integrate(
+    time: Res<Time>,
+    maps: Query<&Map>,
+    mut movers: Query<(&mut Transform, &Velocity, &Hitbox)>,
+) {
+    let mut maps = maps.iter();
+    let Some(map) = maps.next() else {
+        return;
+    };
+
+    assert!(
+        maps.next().is_none(),
+        "Expected at most one Map component, found multiple"
+    );
+
+    let delta_seconds = time.delta_secs();
+    for (mut transform, velocity, hitbox) in &mut movers {
+        let position = velocity.next_position(
+            transform.translation.truncate(),
+            delta_seconds,
+            hitbox,
+            &map.walls,
+        );
+        transform.translation.x = position.x;
+        transform.translation.y = position.y;
     }
 }
 

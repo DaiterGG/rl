@@ -43,8 +43,8 @@ fn main() {
                 systems::movement::apply_player_input
                     .after(systems::input_events::InputCollectionSet),
                 entities::gun::update.after(systems::input_events::InputCollectionSet),
-                systems::movement::separate_overlapping_hitboxes,
-                systems::movement::integrate_velocity,
+                systems::collision::resolve_entity_pushes,
+                entities::velocity::integrate,
                 systems::camera::follow_player,
                 systems::debug_ui::draw_hitboxes,
             )
