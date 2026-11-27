@@ -1,10 +1,8 @@
-use std::collections::HashSet;
-
 use bevy::prelude::*;
 
 use crate::entities::{
     hitbox::Hitbox,
-    map::Map,
+    map::{Map, Wall},
     player::{MovementInput, Player},
     velocity::Velocity,
 };
@@ -18,24 +16,14 @@ pub fn apply_player_input(mut players: Query<(&MovementInput, &mut Velocity), Wi
 }
 
 pub fn separate_overlapping_hitboxes(
-    maps: Query<&Map>,
-    mut hitboxes: ParamSet<(Query<(Entity, &Transform, &Hitbox)>, Query<&mut Transform>)>,
+    mut hitboxes: ParamSet<(
+        Query<(Entity, &Transform, &Hitbox), Without<Wall>>,
+        Query<&mut Transform, Without<Wall>>,
+    )>,
 ) {
-    let mut maps = maps.iter();
-    let Some(map) = maps.next() else {
-        return;
-    };
-
-    assert!(
-        maps.next().is_none(),
-        "Expected at most one Map component, found multiple"
-    );
-
-    let wall_entities: HashSet<_> = map.walls.values().copied().collect();
     let mut bodies: Vec<_> = hitboxes
         .p0()
         .iter()
-        .filter(|(entity, _, _)| !wall_entities.contains(entity))
         .map(|(entity, transform, hitbox)| {
             (
                 entity,

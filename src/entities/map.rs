@@ -17,6 +17,9 @@ pub enum LevelName {
 }
 
 #[derive(Component)]
+pub struct Wall;
+
+#[derive(Component)]
 pub struct Map {
     pub level: LevelName,
     pub tiles: Vec<IVec2>,
@@ -89,6 +92,7 @@ fn sync_walls(commands: &mut Commands, map: &mut Map) {
 
         let entity = commands
             .spawn((
+                Wall,
                 Sprite::from_color(Color::srgb(0.0, 0.0, 1.0), Vec2::ONE),
                 Transform::from_xyz(position.x as f32, position.y as f32, 0.0),
                 Hitbox {
