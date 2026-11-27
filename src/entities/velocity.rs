@@ -19,33 +19,7 @@ impl Velocity {
         Self::clamp_position_to_walls(position + movement, movement, hitbox, walls)
     }
 
-    pub fn separate_pair(
-        first_position: &mut Vec2,
-        first_hitbox: &Hitbox,
-        second_position: &mut Vec2,
-        second_hitbox: &Hitbox,
-    ) {
-        let first_center = *first_position + first_hitbox.offset;
-        let second_center = *second_position + second_hitbox.offset;
-        let between_centers = second_center - first_center;
-        let distance = between_centers.length();
-        let minimum_distance = first_hitbox.size.length() / 2.0 + second_hitbox.size.length() / 2.0;
-
-        if distance >= minimum_distance {
-            return;
-        }
-
-        let direction = if distance > f32::EPSILON {
-            between_centers / distance
-        } else {
-            Vec2::X
-        };
-        let push = direction * ((minimum_distance - distance) / 2.0);
-        *first_position -= push;
-        *second_position += push;
-    }
-
-    pub fn clamp_position_to_walls(
+    fn clamp_position_to_walls(
         position: Vec2,
         movement: Vec2,
         hitbox: &Hitbox,
