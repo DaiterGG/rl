@@ -2,6 +2,8 @@ use std::collections::{HashMap, HashSet};
 
 use bevy::prelude::*;
 
+use crate::entities::map::Map;
+
 use super::debug_ui::DebugUi;
 
 #[derive(Clone, Copy, Debug, Hash, PartialEq, Eq)]
@@ -55,6 +57,9 @@ pub struct InputTransition {
 
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct InputCollectionSet;
+
+#[derive(Resource, Default)]
+pub struct MouseWorldPosition(pub Option<Vec2>);
 
 #[derive(Resource)]
 pub struct InputBindings {
@@ -162,6 +167,7 @@ impl Plugin for InputEventsPlugin {
         app.add_observer(handle_input_transition)
             .init_resource::<InputBindings>()
             .init_resource::<InputState>()
+            .init_resource::<MouseWorldPosition>()
             .add_systems(Update, collect_input_state.in_set(InputCollectionSet))
             .add_systems(FixedUpdate, dispatch_input_transitions);
     }
@@ -172,7 +178,24 @@ fn collect_input_state(
     mouse: Res<ButtonInput<MouseButton>>,
     bindings: Res<InputBindings>,
     mut input_state: ResMut<InputState>,
+    mut mouse_world_position: ResMut<MouseWorldPosition>,
+    maps: Query<(), With<Map>>,
+    windows: Query<&Window>,
+    cameras: Query<(&Camera, &GlobalTransform), With<Camera2d>>,
 ) {
+    mouse_world_position.0 = None;
+    if !maps.is_empty() {
+        if let (Some(window), Some((camera, camera_transform))) =
+            (windows.iter().next(), cameras.iter().next())
+        {
+            mouse_world_position.0 = window.cursor_position().and_then(|cursor_position| {
+                camera
+                    .viewport_to_world_2d(camera_transform, cursor_position)
+                    .ok()
+            });
+        }
+    }
+
     let previous_bindings = std::mem::take(&mut input_state.bindings);
     let previous_actions = std::mem::take(&mut input_state.actions);
     let mut next_bindings = HashMap::new();
