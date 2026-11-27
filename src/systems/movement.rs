@@ -37,7 +37,6 @@ pub fn separate_overlapping_hitboxes(
                 Option<&Player>,
                 Option<&Enemy>,
             ),
-            Without<Wall>,
         >,
         Query<&mut Velocity, Without<Wall>>,
     )>,
