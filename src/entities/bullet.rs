@@ -49,6 +49,7 @@ pub fn spawn(
     commands
         .spawn((
             Bullet { kind, damage },
+            Sprite::from_color(Color::srgb(1.0, 0.75, 0.1), hitbox.size),
             hitbox,
             Velocity(velocity),
             Transform::from_translation(position.extend(0.0)),
