@@ -15,8 +15,6 @@ struct PushBody {
     center: Vec2,
     radius: f32,
     velocity: Vec2,
-    is_player: bool,
-    is_enemy: bool,
 }
 
 pub fn apply_player_input(mut players: Query<(&MovementInput, &mut Velocity), With<Player>>) {
@@ -28,17 +26,9 @@ pub fn apply_player_input(mut players: Query<(&MovementInput, &mut Velocity), Wi
 pub fn separate_overlapping_hitboxes(
     time: Res<Time>,
     mut hitboxes: ParamSet<(
-        Query<
-            (
-                Entity,
-                &Transform,
-                &Hitbox,
-                &Velocity,
-                Option<&Player>,
-                Option<&Enemy>,
-            ),
-        >,
-        Query<&mut Velocity, Without<Wall>>,
+        Query<(Entity, &Transform, &Hitbox, &Velocity), With<Player>>,
+        Query<(Entity, &Transform, &Hitbox, &Velocity), With<Enemy>>,
+        Query<&mut Velocity>,
     )>,
 ) {
     let delta_seconds = time.delta_secs();
@@ -46,39 +36,32 @@ pub fn separate_overlapping_hitboxes(
         return;
     }
 
-    let mut bodies: Vec<_> = hitboxes
+    let mut players: Vec<_> = hitboxes
         .p0()
         .iter()
-        .filter_map(|(entity, transform, hitbox, velocity, player, enemy)| {
-            let is_player = player.is_some();
-            let is_enemy = enemy.is_some();
-            (is_player || is_enemy).then_some(PushBody {
-                entity,
-                center: transform.translation.truncate()
-                    + velocity.0 * delta_seconds
-                    + hitbox.offset,
-                radius: hitbox.size.length() / 2.0,
-                velocity: velocity.0,
-                is_player,
-                is_enemy,
-            })
+        .map(|(entity, transform, hitbox, velocity)| PushBody {
+            entity,
+            center: transform.translation.truncate() + velocity.0 * delta_seconds + hitbox.offset,
+            radius: hitbox.size.length() / 2.0,
+            velocity: velocity.0,
+        })
+        .collect();
+    let mut enemies: Vec<_> = hitboxes
+        .p1()
+        .iter()
+        .map(|(entity, transform, hitbox, velocity)| PushBody {
+            entity,
+            center: transform.translation.truncate() + velocity.0 * delta_seconds + hitbox.offset,
+            radius: hitbox.size.length() / 2.0,
+            velocity: velocity.0,
         })
         .collect();
 
-    for first_index in 0..bodies.len() {
-        for second_index in first_index + 1..bodies.len() {
-            let (before_second, from_second) = bodies.split_at_mut(second_index);
-            let first = &mut before_second[first_index];
-            let second = &mut from_second[0];
-            let is_player_enemy_pair =
-                (first.is_player && second.is_enemy) || (first.is_enemy && second.is_player);
-            if !is_player_enemy_pair {
-                continue;
-            }
-
-            let between_centers = second.center - first.center;
+    for player in &mut players {
+        for enemy in &mut enemies {
+            let between_centers = enemy.center - player.center;
             let distance = between_centers.length();
-            let minimum_distance = first.radius + second.radius;
+            let minimum_distance = player.radius + enemy.radius;
 
             if distance >= minimum_distance {
                 continue;
@@ -91,13 +74,13 @@ pub fn separate_overlapping_hitboxes(
             };
             let push = direction * ((minimum_distance - distance) / 2.0);
             let velocity_change = push / delta_seconds;
-            first.velocity -= velocity_change;
-            second.velocity += velocity_change;
+            player.velocity -= velocity_change;
+            enemy.velocity += velocity_change;
         }
     }
 
-    let mut velocities = hitboxes.p1();
-    for body in bodies {
+    let mut velocities = hitboxes.p2();
+    for body in players.into_iter().chain(enemies) {
         let mut velocity_component = velocities
             .get_mut(body.entity)
             .expect("A hitbox entity should remain queryable during separation");
