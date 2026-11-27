@@ -1,6 +1,7 @@
 use bevy::prelude::*;
 
 use crate::entities::{
+    bullet::Bullet,
     enemy::Enemy,
     health::Hp,
     hitbox::Hitbox,
@@ -10,6 +11,7 @@ use crate::entities::{
 
 pub fn projectile_hits(
     projectiles: Query<(&Projectile, &Transform, &Hitbox, &Damage)>,
+    bullets: Query<(&Bullet, &Transform, &Hitbox)>,
     mut targets: Query<(
         &Transform,
         &Hitbox,
@@ -35,6 +37,21 @@ pub fn projectile_hits(
                 )
             {
                 hp.0 = hp.0.saturating_sub(damage.0);
+            }
+        }
+    }
+
+    for (bullet, bullet_transform, bullet_hitbox) in &bullets {
+        for (target_transform, target_hitbox, mut hp, _, enemy) in &mut targets {
+            if enemy.is_some()
+                && overlaps(
+                    bullet_transform.translation.truncate(),
+                    bullet_hitbox,
+                    target_transform.translation.truncate(),
+                    target_hitbox,
+                )
+            {
+                hp.0 = hp.0.saturating_sub(bullet.damage);
             }
         }
     }

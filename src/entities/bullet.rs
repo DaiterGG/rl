@@ -4,7 +4,32 @@ use super::{hitbox::Hitbox, velocity::Velocity};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BulletKind {
-    //todo: Add supported bullet kinds.
+    Bullet,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BulletStats {
+    pub base_damage: u32,
+    pub base_velocity: Vec2,
+    pub hitbox_size: Vec2,
+}
+
+pub const BULLET_STATS: [(BulletKind, BulletStats); 1] = [(
+    BulletKind::Bullet,
+    BulletStats {
+        base_damage: 1,
+        base_velocity: Vec2::new(0.0, 10.0),
+        hitbox_size: Vec2::new(0.25, 0.25),
+    },
+)];
+
+impl BulletKind {
+    pub fn stats(self) -> &'static BulletStats {
+        BULLET_STATS
+            .iter()
+            .find_map(|(kind, stats)| (*kind == self).then_some(stats))
+            .expect("Every BulletKind should have an entry in BULLET_STATS")
+    }
 }
 
 #[derive(Component)]

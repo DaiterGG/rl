@@ -1,6 +1,10 @@
 use bevy::prelude::*;
 
 use crate::{
+    entities::{
+        bullet::{self, BulletKind},
+        hitbox::Hitbox,
+    },
     entities::{inventory::Inventory, player::Player},
     systems::input_events::{InputAction, InputState},
 };
@@ -9,7 +13,15 @@ const SHOT_DELAY_SECONDS: f32 = 0.5;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GunKind {
-    //todo: Add supported gun kinds.
+    Pistol,
+}
+
+impl GunKind {
+    pub fn base_bullet_kind(self) -> BulletKind {
+        match self {
+            Self::Pistol => BulletKind::Bullet,
+        }
+    }
 }
 
 #[derive(Component)]
@@ -20,13 +32,25 @@ pub struct Gun {
 }
 
 impl Gun {
-    pub fn shoot(&mut self, _commands: &mut Commands, _position: Vec2) {
+    pub fn shoot(&mut self, commands: &mut Commands, position: Vec2) {
         if self.shot_delay > 0.0 {
             return;
         }
 
+        let bullet_kind = self.kind.base_bullet_kind();
+        let bullet_stats = bullet_kind.stats();
+        bullet::spawn(
+            commands,
+            bullet_kind,
+            bullet_stats.base_damage,
+            position,
+            bullet_stats.base_velocity,
+            Hitbox {
+                size: bullet_stats.hitbox_size,
+                offset: Vec2::ZERO,
+            },
+        );
         self.shot_delay = SHOT_DELAY_SECONDS;
-        //todo: Spawn a bullet using this gun's bullet settings.
     }
 }
 
