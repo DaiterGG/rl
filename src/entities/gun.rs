@@ -6,7 +6,7 @@ use crate::{
         hitbox::Hitbox,
     },
     entities::{inventory::Inventory, player::Player},
-    systems::input_events::{InputAction, InputState},
+    systems::input_events::{InputAction, InputState, MouseWorldPosition},
 };
 
 const SHOT_DELAY_SECONDS: f32 = 0.5;
@@ -32,8 +32,9 @@ pub struct Gun {
 }
 
 impl Gun {
-    pub fn shoot(&mut self, commands: &mut Commands, position: Vec2) {
-        if self.shot_delay > 0.0 {
+    pub fn shoot(&mut self, commands: &mut Commands, position: Vec2, target: Vec2) {
+        let direction = (target - position).normalize_or_zero();
+        if self.shot_delay > 0.0 || direction == Vec2::ZERO {
             return;
         }
 
@@ -44,7 +45,7 @@ impl Gun {
             bullet_kind,
             bullet_stats.base_damage,
             position,
-            bullet_stats.base_velocity,
+            direction * bullet_stats.base_velocity.length(),
             Hitbox {
                 size: bullet_stats.hitbox_size,
                 offset: Vec2::ZERO,
@@ -57,6 +58,7 @@ impl Gun {
 pub fn update(
     time: Res<Time>,
     input_state: Res<InputState>,
+    mouse_world_position: Res<MouseWorldPosition>,
     inventories: Query<&Inventory, With<Player>>,
     mut guns: Query<(&mut Gun, &GlobalTransform)>,
     mut commands: Commands,
@@ -72,8 +74,14 @@ pub fn update(
             .expect("An occupied inventory slot should reference a Gun");
 
         gun.shot_delay = (gun.shot_delay - delta_seconds).max(0.0);
-        if input_state.is_pressed(InputAction::Attack) {
-            gun.shoot(&mut commands, global_transform.translation().truncate());
+        if input_state.is_pressed(InputAction::Attack)
+            && let Some(target) = mouse_world_position.0
+        {
+            gun.shoot(
+                &mut commands,
+                global_transform.translation().truncate(),
+                target,
+            );
         }
     }
 }
