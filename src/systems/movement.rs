@@ -11,6 +11,14 @@ use crate::systems::input_events::{InputAction, InputState};
 
 const PLAYER_SPEED: f32 = 10.0;
 
+pub fn reset_character_velocity(
+    mut characters: Query<&mut Velocity, Or<(With<Player>, With<Enemy>)>>,
+) {
+    for mut velocity in &mut characters {
+        velocity.0 = Vec2::ZERO;
+    }
+}
+
 pub fn apply_player_input(
     input_state: Res<InputState>,
     mut players: Query<&mut Velocity, With<Player>>,

@@ -39,6 +39,7 @@ fn main() {
         .add_systems(
             Update,
             (
+                systems::movement::reset_character_velocity,
                 systems::movement::apply_player_input
                     .after(systems::input_events::InputCollectionSet),
                 entities::gun::update.after(systems::input_events::InputCollectionSet),
