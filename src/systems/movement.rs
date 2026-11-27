@@ -2,7 +2,7 @@ use bevy::prelude::*;
 
 use crate::entities::{
     enemy::Enemy,
-    hitbox::Hitbox,
+    hitbox::{CollisionResponse, Hitbox},
     map::{Map, Wall},
     player::Player,
     velocity::Velocity,
@@ -62,6 +62,10 @@ pub fn separate_overlapping_hitboxes(
     let player_radius = player_hitbox.size.length() / 2.0;
 
     for (enemy_transform, enemy_hitbox, mut enemy_velocity) in &mut enemies {
+        if player_hitbox.kind.response_to(enemy_hitbox.kind) != CollisionResponse::Push {
+            continue;
+        }
+
         let enemy_center = enemy_transform.translation.truncate()
             + enemy_velocity.0 * delta_seconds
             + enemy_hitbox.offset;

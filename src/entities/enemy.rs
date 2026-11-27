@@ -1,6 +1,11 @@
 use bevy::prelude::*;
 
-use super::{health::Hp, hitbox::Hitbox, map::Spawner, velocity::Velocity};
+use super::{
+    health::Hp,
+    hitbox::{Hitbox, HitboxKind},
+    map::Spawner,
+    velocity::Velocity,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EnemyKind {
@@ -25,6 +30,7 @@ pub fn spawn(commands: &mut Commands, kind: EnemyKind, position: Vec2) -> Entity
             Enemy { kind },
             Hp(1),
             Hitbox {
+                kind: HitboxKind::Enemy,
                 size: Vec2::ONE,
                 offset: Vec2::ZERO,
             },

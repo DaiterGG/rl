@@ -3,7 +3,7 @@ use bevy::prelude::*;
 use super::{
     gun::{self, GunKind},
     health::Hp,
-    hitbox::Hitbox,
+    hitbox::{Hitbox, HitboxKind},
     inventory::Inventory,
     velocity::Velocity,
 };
@@ -18,6 +18,7 @@ pub fn init(commands: &mut Commands, position: Vec2) {
             Hp(1),
             Velocity(Vec2::ZERO),
             Hitbox {
+                kind: HitboxKind::Player,
                 size: Vec2::ONE,
                 offset: Vec2::ZERO,
             },

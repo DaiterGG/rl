@@ -2,7 +2,10 @@ use std::collections::{HashMap, HashSet};
 
 use bevy::prelude::*;
 
-use super::{enemy::EnemyKind, hitbox::Hitbox};
+use super::{
+    enemy::EnemyKind,
+    hitbox::{Hitbox, HitboxKind},
+};
 
 const ENEMY_SPAWN_RADIUS: f32 = 20.0;
 const CHECKERBOARD_HALF_EXTENT: i32 = 32;
@@ -96,6 +99,7 @@ fn sync_walls(commands: &mut Commands, map: &mut Map) {
                 Sprite::from_color(Color::srgb(0.0, 0.0, 1.0), Vec2::ONE),
                 Transform::from_xyz(position.x as f32, position.y as f32, 0.0),
                 Hitbox {
+                    kind: HitboxKind::Wall,
                     size: Vec2::ONE,
                     offset: Vec2::ZERO,
                 },

@@ -1,6 +1,9 @@
 use bevy::prelude::*;
 
-use super::{hitbox::Hitbox, velocity::Velocity};
+use super::{
+    hitbox::{Hitbox, HitboxKind},
+    velocity::Velocity,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BulletKind {
@@ -44,8 +47,9 @@ pub fn spawn(
     damage: u32,
     position: Vec2,
     velocity: Vec2,
-    hitbox: Hitbox,
+    mut hitbox: Hitbox,
 ) -> Entity {
+    hitbox.kind = HitboxKind::Bullet;
     commands
         .spawn((
             Bullet { kind, damage },

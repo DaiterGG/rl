@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use bevy::prelude::*;
 
-use super::hitbox::Hitbox;
+use super::hitbox::{CollisionResponse, Hitbox, HitboxKind};
 
 #[derive(Component, Default)]
 pub struct Velocity(pub Vec2);
@@ -16,6 +16,10 @@ impl Velocity {
         walls: &HashMap<IVec2, Entity>,
     ) -> Vec2 {
         let movement = self.0 * delta_seconds;
+        if hitbox.kind.response_to(HitboxKind::Wall) != CollisionResponse::Block {
+            return position + movement;
+        }
+
         Self::clamp_position_to_walls(position + movement, movement, hitbox, walls)
     }
 

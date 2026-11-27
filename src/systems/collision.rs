@@ -1,21 +1,19 @@
 use bevy::prelude::*;
 
-use crate::entities::{bullet::Bullet, enemy::Enemy, health::Hp, hitbox::Hitbox, player::Player};
+use crate::entities::{
+    bullet::Bullet,
+    health::Hp,
+    hitbox::{CollisionResponse, Hitbox},
+};
 
 pub fn bullet_hits(
     bullets: Query<(Entity, &Bullet, &Transform, &Hitbox)>,
-    mut targets: Query<(
-        &Transform,
-        &Hitbox,
-        &mut Hp,
-        Option<&Player>,
-        Option<&Enemy>,
-    )>,
+    mut targets: Query<(&Transform, &Hitbox, &mut Hp)>,
     mut commands: Commands,
 ) {
     for (bullet_entity, bullet, bullet_transform, bullet_hitbox) in &bullets {
-        for (target_transform, target_hitbox, mut hp, _, enemy) in &mut targets {
-            if enemy.is_some()
+        for (target_transform, target_hitbox, mut hp) in &mut targets {
+            if bullet_hitbox.kind.response_to(target_hitbox.kind) == CollisionResponse::Damage
                 && overlaps(
                     bullet_transform.translation.truncate(),
                     bullet_hitbox,

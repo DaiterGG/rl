@@ -3,7 +3,7 @@ use bevy::prelude::*;
 use crate::{
     entities::{
         bullet::{self, BulletKind},
-        hitbox::Hitbox,
+        hitbox::{Hitbox, HitboxKind},
     },
     entities::{inventory::Inventory, player::Player},
     systems::input_events::{InputAction, InputState, MouseWorldPosition},
@@ -47,6 +47,7 @@ impl Gun {
             position,
             direction * bullet_stats.base_velocity.length(),
             Hitbox {
+                kind: HitboxKind::Bullet,
                 size: bullet_stats.hitbox_size,
                 offset: Vec2::ZERO,
             },
