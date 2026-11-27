@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 
-use super::{health::Hp, hitbox::Hitbox, velocity::Velocity};
+use super::{health::Hp, hitbox::Hitbox, inventory::Inventory, velocity::Velocity};
 
 #[derive(Component)]
 pub struct Player;
@@ -8,6 +8,7 @@ pub struct Player;
 pub fn init(commands: &mut Commands, position: Vec2) {
     commands.spawn((
         Player,
+        Inventory::default(),
         Hp(1),
         MovementInput(Vec2::ZERO),
         Velocity(Vec2::ZERO),
