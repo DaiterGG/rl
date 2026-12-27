@@ -1,6 +1,6 @@
 use bevy::{camera::ScalingMode, prelude::*};
 
-use crate::entities::player::Player;
+use crate::player::Player;
 
 const VIEWPORT_WIDTH: f32 = 30.0;
 

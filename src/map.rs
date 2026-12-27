@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 use bevy::prelude::*;
 
-use super::{
+use crate::{
     enemy::EnemyKind,
     hitbox::{Hitbox, HitboxKind},
 };
@@ -125,7 +125,7 @@ pub fn init(commands: &mut Commands) {
     map.generate_walls(commands);
     commands.spawn(map);
     spawn_debug_checkerboard(commands);
-    super::player::init(commands, Vec2::new(0.0, 0.0));
+    crate::player::init(commands, Vec2::new(0.0, 0.0));
 }
 
 fn spawn_debug_checkerboard(commands: &mut Commands) {
@@ -167,7 +167,7 @@ impl Spawner {
 pub fn update(
     mut commands: Commands,
     mut spawners: Query<&mut Spawner>,
-    players: Query<&Transform, With<super::player::Player>>,
+    players: Query<&Transform, With<crate::player::Player>>,
 ) {
     let mut spawners = spawners.iter_mut();
     let Some(mut spawner) = spawners.next() else {
@@ -193,7 +193,7 @@ pub fn update(
         let angle = rand::random_range(0.0..std::f32::consts::TAU);
         let radius = ENEMY_SPAWN_RADIUS * rand::random::<f32>().sqrt();
         let offset = Vec2::new(angle.cos(), angle.sin()) * radius;
-        super::enemy::spawn(
+        crate::enemy::spawn(
             &mut commands,
             kind,
             player_position.translation.truncate() + offset,

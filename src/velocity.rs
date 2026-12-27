@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use bevy::prelude::*;
 
-use super::{
+use crate::{
     hitbox::{CollisionResponse, Hitbox, HitboxKind},
     map::Map,
 };

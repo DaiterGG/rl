@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 
-use super::{
+use crate::{
     gun::{self, GunKind},
     health::Hp,
     hitbox::{Hitbox, HitboxKind},

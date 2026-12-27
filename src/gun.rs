@@ -1,12 +1,11 @@
 use bevy::prelude::*;
 
 use crate::{
-    entities::{
-        bullet::{self, BulletKind},
-        hitbox::{Hitbox, HitboxKind},
-    },
-    entities::{inventory::Inventory, player::Player},
-    systems::input_events::{InputAction, InputState, MouseWorldPosition},
+    bullet::{self, BulletKind},
+    hitbox::{Hitbox, HitboxKind},
+    input_events::{InputAction, InputState, MouseWorldPosition},
+    inventory::Inventory,
+    player::Player,
 };
 
 const SHOT_DELAY_SECONDS: f32 = 0.5;

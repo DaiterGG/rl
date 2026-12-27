@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 
-use super::{
+use crate::{
     health::Hp,
     hitbox::{Hitbox, HitboxKind},
     map::Spawner,

@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 
-use super::{
+use crate::{
     hitbox::{Hitbox, HitboxKind},
     velocity::Velocity,
 };

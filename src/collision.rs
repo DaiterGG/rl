@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 
-use crate::entities::{
+use crate::{
     bullet::Bullet,
     enemy::Enemy,
     health::Hp,

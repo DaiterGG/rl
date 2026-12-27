@@ -1,7 +1,7 @@
 use bevy::prelude::*;
 
-use crate::entities::{enemy::Enemy, player::Player, velocity::Velocity};
-use crate::systems::input_events::{InputAction, InputState};
+use crate::input_events::{InputAction, InputState};
+use crate::{enemy::Enemy, player::Player, velocity::Velocity};
 
 const PLAYER_SPEED: f32 = 10.0;
 

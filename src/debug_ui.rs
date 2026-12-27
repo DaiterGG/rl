@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 
-use crate::entities::hitbox::Hitbox;
+use crate::hitbox::Hitbox;
 
 #[derive(Resource, Default)]
 pub struct DebugUi {
