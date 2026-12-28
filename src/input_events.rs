@@ -57,6 +57,7 @@ pub struct InputTransition {
     pub phase: InputPhase,
 }
 
+/// type: SystemSet
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct InputCollectionSet;
 
