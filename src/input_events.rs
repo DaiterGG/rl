@@ -46,10 +46,14 @@ impl InputPhase {
     }
 }
 
+/// Describes one change between raw input states for a single binding/action pair.
 #[derive(Event, Clone, Copy, Debug)]
 pub struct InputTransition {
+    /// The physical key or mouse button that changed.
     pub binding: InputBinding,
+    /// The logical action assigned to the binding.
     pub action: InputAction,
+    /// The input state at the point of the transition.
     pub phase: InputPhase,
 }
 
