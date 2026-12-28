@@ -1,5 +1,6 @@
 use bevy::prelude::*;
 
+#[repr(u8)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HitboxKind {
     Wall,
@@ -18,13 +19,35 @@ pub enum CollisionResponse {
 
 impl HitboxKind {
     pub fn response_to(self, other: Self) -> CollisionResponse {
-        match (self, other) {
-            (Self::Wall, Self::Player | Self::Enemy | Self::Bullet)
-            | (Self::Player | Self::Enemy | Self::Bullet, Self::Wall) => CollisionResponse::Block,
-            (Self::Player, Self::Enemy) | (Self::Enemy, Self::Player) => CollisionResponse::Push,
-            (Self::Bullet, Self::Enemy) => CollisionResponse::Damage,
-            _ => CollisionResponse::None,
-        }
+        const TABLE: [[CollisionResponse; 4]; 4] = [
+            // Wall, Enemy, Player, Bullet
+            [
+                CollisionResponse::None,
+                CollisionResponse::Block,
+                CollisionResponse::Block,
+                CollisionResponse::Block,
+            ],
+            [
+                CollisionResponse::Block,
+                CollisionResponse::None,
+                CollisionResponse::Push,
+                CollisionResponse::None,
+            ],
+            [
+                CollisionResponse::Block,
+                CollisionResponse::Push,
+                CollisionResponse::None,
+                CollisionResponse::None,
+            ],
+            [
+                CollisionResponse::Block,
+                CollisionResponse::Damage,
+                CollisionResponse::None,
+                CollisionResponse::None,
+            ],
+        ];
+
+        TABLE[self as usize][other as usize]
     }
 }
 
