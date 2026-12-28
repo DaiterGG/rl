@@ -47,9 +47,7 @@ fn main() {
             Update,
             (
                 movement::reset_character_velocity,
-                // type: System; runs after type: SystemSet InputCollectionSet
                 movement::apply_player_input.after(input_events::InputCollectionSet),
-                // type: System; runs after type: SystemSet InputCollectionSet
                 gun::update.after(input_events::InputCollectionSet),
                 collision::resolve_entity_pushes,
                 velocity::integrate,
