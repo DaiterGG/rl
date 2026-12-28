@@ -10,10 +10,16 @@ use crate::{
     velocity::Velocity,
 };
 
+type PlayerPushQuery = Query<(&Transform, &Hitbox, &mut Velocity), With<Player>>;
+type EnemyPushQuery = Query<(&Transform, &Hitbox, &mut Velocity), (With<Enemy>, Without<Player>)>;
+type BulletHitQuery = Query<(Entity, &mut Bullet, &Transform, &Hitbox)>;
+type TargetHitQuery = Query<(&Transform, &Hitbox, &mut Hp)>;
+type WallHitQuery = Query<(&Transform, &Hitbox), With<Wall>>;
+
 pub fn resolve_entity_pushes(
     time: Res<Time>,
-    mut players: Query<(&Transform, &Hitbox, &mut Velocity), With<Player>>,
-    mut enemies: Query<(&Transform, &Hitbox, &mut Velocity), (With<Enemy>, Without<Player>)>,
+    mut players: PlayerPushQuery,
+    mut enemies: EnemyPushQuery,
 ) {
     let delta_seconds = time.delta_secs();
     if delta_seconds <= f32::EPSILON {
@@ -60,9 +66,9 @@ pub fn resolve_entity_pushes(
 }
 
 pub fn bullet_hits(
-    mut bullets: Query<(Entity, &mut Bullet, &Transform, &Hitbox)>,
-    mut targets: Query<(&Transform, &Hitbox, &mut Hp)>,
-    walls: Query<(&Transform, &Hitbox), With<Wall>>,
+    mut bullets: BulletHitQuery,
+    mut targets: TargetHitQuery,
+    walls: WallHitQuery,
     mut commands: Commands,
 ) {
     for (bullet_entity, mut bullet, bullet_transform, bullet_hitbox) in &mut bullets {
