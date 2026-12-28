@@ -47,7 +47,9 @@ fn main() {
             Update,
             (
                 movement::reset_character_velocity,
+                // Must run after InputCollectionSet has updated InputState.
                 movement::apply_player_input.after(input_events::InputCollectionSet),
+                // Must run after InputCollectionSet has updated InputState.
                 gun::update.after(input_events::InputCollectionSet),
                 collision::resolve_entity_pushes,
                 velocity::integrate,
