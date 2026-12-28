@@ -57,6 +57,10 @@ pub struct InputTransition {
     pub phase: InputPhase,
 }
 
+/// Scheduling set for systems that collect and update the current input state.
+///
+/// Systems that consume input should run after this set so they read the same
+/// frame's bindings and action phases.
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct InputCollectionSet;
 
