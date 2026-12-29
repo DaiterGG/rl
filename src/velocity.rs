@@ -35,15 +35,7 @@ impl Velocity {
             return position + movement;
         }
 
-        Self::clamp_position_to_walls(position + movement, movement, hitbox, walls)
-    }
-
-    fn clamp_position_to_walls(
-        position: Vec2,
-        movement: Vec2,
-        hitbox: &Hitbox,
-        walls: &HashMap<IVec2, Entity>,
-    ) -> Vec2 {
+        let position = position + movement;
         let mut overlapping_walls = find_overlapping_walls(walls, position, hitbox);
         overlapping_walls.sort_by_key(|wall| (wall.x, wall.y));
 
