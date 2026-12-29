@@ -10,6 +10,7 @@ mod debug_ui;
 mod enemy;
 mod game_state;
 mod gun;
+mod gun_registry;
 mod health;
 mod hitbox;
 mod input_events;

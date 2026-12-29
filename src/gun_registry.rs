@@ -1,0 +1,58 @@
+use crate::{
+    bullet::BulletKind,
+    gun::{Gun, GunKind},
+    inventory::Inventory,
+};
+
+pub fn assemble(kind: GunKind) -> (Gun, Inventory) {
+    match kind {
+        GunKind::Revolver => (
+            Gun {
+                kind,
+                bullet_kind: BulletKind::Bullet,
+                shot_delay: 0.0,
+                reload_delay: 0.0,
+            },
+            Inventory::with_capacity(6),
+        ),
+        GunKind::Pistol => (
+            Gun {
+                kind,
+                bullet_kind: BulletKind::Bullet,
+                shot_delay: 0.0,
+                reload_delay: 0.0,
+            },
+            Inventory::with_capacity(12),
+        ),
+        GunKind::Smg => (
+            Gun {
+                kind,
+                bullet_kind: BulletKind::Bullet,
+                shot_delay: 0.0,
+                reload_delay: 0.0,
+            },
+            Inventory::with_capacity(25),
+        ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn assembles_each_gun_with_its_configured_inventory() {
+        for (kind, capacity) in [
+            (GunKind::Revolver, 6),
+            (GunKind::Pistol, 12),
+            (GunKind::Smg, 25),
+        ] {
+            let (gun, inventory) = assemble(kind);
+
+            assert_eq!(gun.kind, kind);
+            assert_eq!(gun.bullet_kind, BulletKind::Bullet);
+            assert_eq!(inventory.max_capacity(), capacity);
+            assert!(inventory.items().is_empty());
+        }
+    }
+}

@@ -3,9 +3,9 @@ use bevy::prelude::*;
 use crate::{
     bullet::{self, BulletKind},
     collision::CollisionType,
+    gun_registry,
     hitbox::{CollisionShape, Hitbox},
     input_events::{InputAction, InputState, MouseWorldPosition},
-    inventory::Inventory,
     player::Player,
     player_inventory::PlayerInventory,
 };
@@ -14,26 +14,15 @@ const SHOT_DELAY_SECONDS: f32 = 0.5;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GunKind {
+    Revolver,
     Pistol,
-}
-
-impl GunKind {
-    pub fn base_bullet_kind(self) -> BulletKind {
-        match self {
-            Self::Pistol => BulletKind::Bullet,
-        }
-    }
-
-    pub fn base_inventory_capacity(self) -> usize {
-        match self {
-            Self::Revolver => 6,Self::Pistor => 12,Self::SMG => 25,
-        }
-    }
+    Smg,
 }
 
 #[derive(Component)]
 pub struct Gun {
     pub kind: GunKind,
+    pub bullet_kind: BulletKind,
     pub shot_delay: f32,
     pub reload_delay: f32, //todo: Implement reload behavior.
 }
@@ -45,11 +34,10 @@ impl Gun {
             return;
         }
 
-        let bullet_kind = self.kind.base_bullet_kind();
-        let bullet_stats = bullet_kind.stats();
+        let bullet_stats = self.bullet_kind.stats();
         bullet::spawn(
             commands,
-            bullet_kind,
+            self.bullet_kind,
             bullet_stats.base_damage,
             position,
             direction * bullet_stats.base_velocity.length(),
@@ -97,15 +85,11 @@ pub fn update(
 }
 
 pub fn spawn(commands: &mut Commands, parent: Entity, kind: GunKind, position: Vec2) -> Entity {
+    let (gun, inventory) = gun_registry::assemble(kind);
     commands
         .spawn((
-            Gun {
-                kind,
-                shot_delay: 0.0,
-                reload_delay: 0.0,
-            },
-            Inventory::with_capacity(kind.base_
-        base_inventory_capacity()),
+            gun,
+            inventory,
             Transform::from_translation(position.extend(0.0)),
             ChildOf(parent),
         ))
