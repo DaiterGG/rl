@@ -47,6 +47,9 @@ impl InputPhase {
 }
 
 /// Describes one change between raw input states for a single binding/action pair.
+///
+/// Observe this event for edge-triggered behavior. For behavior that depends on an
+/// action remaining down, poll [`InputState`] instead.
 #[derive(Event, Clone, Copy, Debug)]
 pub struct InputTransition {
     /// The physical key or mouse button that changed.
@@ -112,6 +115,7 @@ struct BindingState {
     phase: InputPhase,
 }
 
+/// Current logical input phases. Poll this resource for continuous gameplay behavior.
 #[derive(Resource, Default)]
 pub struct InputState {
     bindings: HashMap<InputBinding, BindingState>,
@@ -126,6 +130,7 @@ impl InputState {
             .map_or(InputPhase::Idle, |state| state.phase)
     }
 
+    /// Returns an action's current phase, including its initial press and release edges.
     pub fn action_phase(&self, action: InputAction) -> InputPhase {
         self.actions
             .get(&action)
@@ -137,6 +142,10 @@ impl InputState {
         self.binding_phase(binding).is_pressed()
     }
 
+    /// Returns true while the action is pressed or held.
+    ///
+    /// Use this for continuous behavior; compare [`Self::action_phase`] with
+    /// [`InputPhase::Pressed`] to respond only once when the action begins.
     pub fn is_pressed(&self, action: InputAction) -> bool {
         self.action_phase(action).is_pressed()
     }
