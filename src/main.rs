@@ -17,6 +17,7 @@ mod inventory;
 mod map;
 mod movement;
 mod player;
+mod player_inventory;
 mod velocity;
 
 fn main() {

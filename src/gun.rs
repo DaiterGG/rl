@@ -7,6 +7,7 @@ use crate::{
     input_events::{InputAction, InputState, MouseWorldPosition},
     inventory::Inventory,
     player::Player,
+    player_inventory::PlayerInventory,
 };
 
 const SHOT_DELAY_SECONDS: f32 = 0.5;
@@ -20,6 +21,12 @@ impl GunKind {
     pub fn base_bullet_kind(self) -> BulletKind {
         match self {
             Self::Pistol => BulletKind::Bullet,
+        }
+    }
+
+    pub fn inventory_capacity(self) -> usize {
+        match self {
+            Self::Pistol => 12,
         }
     }
 }
@@ -62,7 +69,7 @@ pub fn update(
     time: Res<Time>,
     input_state: Res<InputState>,
     mouse_world_position: Res<MouseWorldPosition>,
-    inventories: Query<&Inventory, With<Player>>,
+    inventories: Query<&PlayerInventory, With<Player>>,
     mut guns: Query<(&mut Gun, &GlobalTransform)>,
     mut commands: Commands,
 ) {
@@ -97,6 +104,7 @@ pub fn spawn(commands: &mut Commands, parent: Entity, kind: GunKind, position: V
                 shot_delay: 0.0,
                 reload_delay: 0.0,
             },
+            Inventory::with_capacity(kind.inventory_capacity()),
             Transform::from_translation(position.extend(0.0)),
             ChildOf(parent),
         ))

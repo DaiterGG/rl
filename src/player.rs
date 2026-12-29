@@ -5,7 +5,7 @@ use crate::{
     gun::{self, GunKind},
     health::Hp,
     hitbox::{CollisionShape, Hitbox},
-    inventory::Inventory,
+    player_inventory::PlayerInventory,
     velocity::Velocity,
 };
 
@@ -29,7 +29,7 @@ pub fn init(commands: &mut Commands, position: Vec2) {
         .id();
 
     let pistol = gun::spawn(commands, player, GunKind::Pistol, Vec2::ZERO);
-    commands.entity(player).insert(Inventory {
+    commands.entity(player).insert(PlayerInventory {
         slots: [Some(pistol), None],
     });
 }
