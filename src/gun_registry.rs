@@ -22,14 +22,14 @@ pub fn assemble(kind: GunKind) -> (Gun, Inventory) {
                 shot_delay: 0.0,
                 reload_delay: 0.0,
             },
-            Inventory::with_capacity(12),
+            Inventory::with_capacity(),
         ),
         GunKind::Smg => (
             Gun {
                 kind,
                 bullet_kind: BulletKind::Bullet,
-                shot_delay: 0.0,
-                reload_delay: 0.0,
+                shot_delay: 50.0,
+                reload_delay: 3000.0,
             },
             Inventory::with_capacity(25),
         ),
