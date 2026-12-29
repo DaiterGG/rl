@@ -2,7 +2,6 @@ use bevy::prelude::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BulletKind {
-    Bullet,
     Bullet44,
     Bullet55,
     Bullet9,
