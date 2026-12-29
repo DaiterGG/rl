@@ -30,6 +30,7 @@ pub fn init(commands: &mut Commands, position: Vec2) {
 
     let pistol = gun::spawn(commands, player, GunKind::Pistol, Vec2::ZERO);
     commands.entity(player).insert(PlayerInventory {
-        slots: [Some(pistol), None],
+        active_slots: [Some(pistol), None],
+        back_slots: [None; 2],
     });
 }

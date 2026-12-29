@@ -64,7 +64,7 @@ pub fn update(
     let delta_seconds = time.delta_secs();
 
     for inventory in &inventories {
-        let Some(gun_entity) = inventory.slots.iter().flatten().next() else {
+        let Some(gun_entity) = inventory.active_slots.iter().flatten().next() else {
             continue;
         };
         let (mut gun, global_transform) = guns
