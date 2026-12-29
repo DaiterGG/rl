@@ -1,9 +1,9 @@
 use bevy::prelude::*;
 
 use crate::{
-    collision::{CollisionShape, CollisionType},
+    collision::CollisionType,
     health::Hp,
-    hitbox::Hitbox,
+    hitbox::{CollisionShape, Hitbox},
     map::Spawner,
     velocity::Velocity,
 };
@@ -32,8 +32,7 @@ pub fn spawn(commands: &mut Commands, kind: EnemyKind, position: Vec2) -> Entity
             Hp(1),
             Hitbox {
                 kind: CollisionType::Enemy,
-                shape: CollisionShape::Rectangle,
-                size: Vec2::ONE,
+                shape: CollisionShape::Rectangle { size: Vec2::ONE },
                 offset: Vec2::ZERO,
             },
             Transform::from_translation(position.extend(0.0)),

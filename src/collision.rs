@@ -1,8 +1,8 @@
 use bevy::prelude::*;
 
 use crate::{
-    bullet::Bullet, enemy::Enemy, health::Hp, hitbox::Hitbox, map::Wall, player::Player,
-    velocity::Velocity,
+    bullet::Bullet, enemy::Enemy, health::Hp, hitbox::CollisionShape, hitbox::Hitbox, map::Wall,
+    player::Player, velocity::Velocity,
 };
 
 #[repr(u8)]
@@ -12,11 +12,6 @@ pub enum CollisionType {
     Enemy,
     Player,
     Bullet,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CollisionShape {
-    Rectangle,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -98,7 +93,7 @@ pub fn resolve_entity_pushes(
     let player_center = player_transform.translation.truncate()
         + player_velocity.0 * delta_seconds
         + player_hitbox.offset;
-    let player_radius = player_hitbox.size.length() / 2.0;
+    let player_radius = player_hitbox.size().length() / 2.0;
 
     for (enemy_transform, enemy_hitbox, mut enemy_velocity) in &mut enemies {
         if player_hitbox.kind.response_to(enemy_hitbox.kind) != CollisionResponse::Push {
@@ -110,7 +105,7 @@ pub fn resolve_entity_pushes(
             + enemy_hitbox.offset;
         let between_centers = enemy_center - player_center;
         let distance = between_centers.length();
-        let minimum_distance = player_radius + enemy_hitbox.size.length() / 2.0;
+        let minimum_distance = player_radius + enemy_hitbox.size().length() / 2.0;
 
         if distance >= minimum_distance {
             continue;
@@ -184,12 +179,15 @@ fn overlaps(
     second_hitbox: &Hitbox,
 ) -> bool {
     match (first_hitbox.shape, second_hitbox.shape) {
-        (CollisionShape::Rectangle, CollisionShape::Rectangle) => {
+        (
+            CollisionShape::Rectangle { size: first_size },
+            CollisionShape::Rectangle { size: second_size },
+        ) => {
             let first_center = first_position + first_hitbox.offset;
             let second_center = second_position + second_hitbox.offset;
             let offset = first_center - second_center;
-            offset.x.abs() <= (first_hitbox.size.x + second_hitbox.size.x) / 2.0
-                && offset.y.abs() <= (first_hitbox.size.y + second_hitbox.size.y) / 2.0
+            offset.x.abs() <= (first_size.x + second_size.x) / 2.0
+                && offset.y.abs() <= (first_size.y + second_size.y) / 2.0
         }
     }
 }

@@ -3,8 +3,8 @@ use std::collections::HashMap;
 use bevy::prelude::*;
 
 use crate::{
-    collision::{CollisionResponse, CollisionShape, CollisionType},
-    hitbox::Hitbox,
+    collision::{CollisionResponse, CollisionType},
+    hitbox::{CollisionShape, Hitbox},
     map::Map,
 };
 
@@ -78,7 +78,7 @@ fn find_overlapping_walls(
     hitbox: &Hitbox,
 ) -> Vec<IVec2> {
     let hitbox_center = position + hitbox.offset;
-    let half_size = hitbox.size / 2.0 + Vec2::splat(0.5);
+    let half_size = hitbox.size() / 2.0 + Vec2::splat(0.5);
     let mut min_x = (hitbox_center.x - half_size.x).floor() as i32 + 1;
     let mut max_x = (hitbox_center.x + half_size.x).ceil() as i32 - 1;
     let mut min_y = (hitbox_center.y - half_size.y).floor() as i32 + 1;
@@ -107,10 +107,10 @@ fn find_overlapping_walls(
 
 fn wall_overlaps(position: Vec2, hitbox: &Hitbox, wall: IVec2) -> bool {
     match hitbox.shape {
-        CollisionShape::Rectangle => {
+        CollisionShape::Rectangle { size } => {
             let hitbox_center = position + hitbox.offset;
             let wall_center = Vec2::new(wall.x as f32, wall.y as f32);
-            let half_size = hitbox.size / 2.0 + Vec2::splat(0.5);
+            let half_size = size / 2.0 + Vec2::splat(0.5);
             (hitbox_center.x - wall_center.x).abs() < half_size.x
                 && (hitbox_center.y - wall_center.y).abs() < half_size.y
         }
@@ -118,7 +118,7 @@ fn wall_overlaps(position: Vec2, hitbox: &Hitbox, wall: IVec2) -> bool {
 }
 
 fn clamp_to_walls(mut position: Vec2, movement: Vec2, hitbox: &Hitbox, walls: &[IVec2]) -> Vec2 {
-    let half_size = hitbox.size / 2.0;
+    let half_size = hitbox.size() / 2.0;
 
     for wall in walls {
         if !wall_overlaps(position, hitbox, *wall) {

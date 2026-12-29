@@ -20,7 +20,7 @@ pub fn draw_hitboxes(
         let center = transform.translation.truncate() + hitbox.offset;
         gizmos.rect_2d(
             Isometry2d::from_translation(center),
-            hitbox.size,
+            hitbox.size(),
             Color::srgb(0.1, 1.0, 0.1),
         );
     }
