@@ -3,8 +3,9 @@ use std::collections::{HashMap, HashSet};
 use bevy::prelude::*;
 
 use crate::{
+    collision::{CollisionShape, CollisionType},
     enemy::EnemyKind,
-    hitbox::{Hitbox, HitboxKind},
+    hitbox::Hitbox,
 };
 
 const ENEMY_SPAWN_RADIUS: f32 = 20.0;
@@ -99,7 +100,8 @@ fn sync_walls(commands: &mut Commands, map: &mut Map) {
                 Sprite::from_color(Color::srgb(0.0, 0.0, 1.0), Vec2::ONE),
                 Transform::from_xyz(position.x as f32, position.y as f32, 0.0),
                 Hitbox {
-                    kind: HitboxKind::Wall,
+                    kind: CollisionType::Wall,
+                    shape: CollisionShape::Rectangle,
                     size: Vec2::ONE,
                     offset: Vec2::ZERO,
                 },

@@ -1,9 +1,6 @@
 use bevy::prelude::*;
 
-use crate::{
-    hitbox::{Hitbox, HitboxKind},
-    velocity::Velocity,
-};
+use crate::{collision::CollisionType, hitbox::Hitbox, velocity::Velocity};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BulletKind {
@@ -55,7 +52,7 @@ pub fn spawn(
     velocity: Vec2,
     mut hitbox: Hitbox,
 ) -> Entity {
-    hitbox.kind = HitboxKind::Bullet;
+    hitbox.kind = CollisionType::Bullet;
     commands
         .spawn((
             Bullet { kind, damage },

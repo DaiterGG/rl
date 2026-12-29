@@ -2,7 +2,8 @@ use bevy::prelude::*;
 
 use crate::{
     bullet::{self, BulletKind},
-    hitbox::{Hitbox, HitboxKind},
+    collision::{CollisionShape, CollisionType},
+    hitbox::Hitbox,
     input_events::{InputAction, InputState, MouseWorldPosition},
     inventory::Inventory,
     player::Player,
@@ -46,7 +47,8 @@ impl Gun {
             position,
             direction * bullet_stats.base_velocity.length(),
             Hitbox {
-                kind: HitboxKind::Bullet,
+                kind: CollisionType::Bullet,
+                shape: CollisionShape::Rectangle,
                 size: bullet_stats.hitbox_size,
                 offset: Vec2::ZERO,
             },

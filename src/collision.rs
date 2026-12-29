@@ -1,14 +1,65 @@
 use bevy::prelude::*;
 
 use crate::{
-    bullet::Bullet,
-    enemy::Enemy,
-    health::Hp,
-    hitbox::{CollisionResponse, Hitbox},
-    map::Wall,
-    player::Player,
+    bullet::Bullet, enemy::Enemy, health::Hp, hitbox::Hitbox, map::Wall, player::Player,
     velocity::Velocity,
 };
+
+#[repr(u8)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CollisionType {
+    Wall,
+    Enemy,
+    Player,
+    Bullet,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CollisionShape {
+    Rectangle,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CollisionResponse {
+    None,
+    Block,
+    Push,
+    Damage,
+}
+
+impl CollisionType {
+    pub fn response_to(self, other: Self) -> CollisionResponse {
+        const TABLE: [[CollisionResponse; 4]; 4] = [
+            // Wall, Enemy, Player, Bullet
+            [
+                CollisionResponse::None,
+                CollisionResponse::Block,
+                CollisionResponse::Block,
+                CollisionResponse::Block,
+            ],
+            [
+                CollisionResponse::Block,
+                CollisionResponse::None,
+                CollisionResponse::Push,
+                CollisionResponse::None,
+            ],
+            [
+                CollisionResponse::Block,
+                CollisionResponse::Push,
+                CollisionResponse::None,
+                CollisionResponse::None,
+            ],
+            [
+                CollisionResponse::Block,
+                CollisionResponse::Damage,
+                CollisionResponse::None,
+                CollisionResponse::None,
+            ],
+        ];
+
+        TABLE[self as usize][other as usize]
+    }
+}
 
 type PlayerPushQuery<'w, 's> =
     Query<'w, 's, (&'static Transform, &'static Hitbox, &'static mut Velocity), With<Player>>;
@@ -132,9 +183,13 @@ fn overlaps(
     second_position: Vec2,
     second_hitbox: &Hitbox,
 ) -> bool {
-    let first_center = first_position + first_hitbox.offset;
-    let second_center = second_position + second_hitbox.offset;
-    let offset = first_center - second_center;
-    offset.x.abs() <= (first_hitbox.size.x + second_hitbox.size.x) / 2.0
-        && offset.y.abs() <= (first_hitbox.size.y + second_hitbox.size.y) / 2.0
+    match (first_hitbox.shape, second_hitbox.shape) {
+        (CollisionShape::Rectangle, CollisionShape::Rectangle) => {
+            let first_center = first_position + first_hitbox.offset;
+            let second_center = second_position + second_hitbox.offset;
+            let offset = first_center - second_center;
+            offset.x.abs() <= (first_hitbox.size.x + second_hitbox.size.x) / 2.0
+                && offset.y.abs() <= (first_hitbox.size.y + second_hitbox.size.y) / 2.0
+        }
+    }
 }

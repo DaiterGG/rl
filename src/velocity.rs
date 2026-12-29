@@ -3,7 +3,8 @@ use std::collections::HashMap;
 use bevy::prelude::*;
 
 use crate::{
-    hitbox::{CollisionResponse, Hitbox, HitboxKind},
+    collision::{CollisionResponse, CollisionShape, CollisionType},
+    hitbox::Hitbox,
     map::Map,
 };
 
@@ -31,7 +32,7 @@ impl Velocity {
         walls: &HashMap<IVec2, Entity>,
     ) -> Vec2 {
         let movement = self.0 * delta_seconds;
-        if hitbox.kind.response_to(HitboxKind::Wall) != CollisionResponse::Block {
+        if hitbox.kind.response_to(CollisionType::Wall) != CollisionResponse::Block {
             return position + movement;
         }
 
@@ -105,11 +106,15 @@ fn find_overlapping_walls(
 }
 
 fn wall_overlaps(position: Vec2, hitbox: &Hitbox, wall: IVec2) -> bool {
-    let hitbox_center = position + hitbox.offset;
-    let wall_center = Vec2::new(wall.x as f32, wall.y as f32);
-    let half_size = hitbox.size / 2.0 + Vec2::splat(0.5);
-    (hitbox_center.x - wall_center.x).abs() < half_size.x
-        && (hitbox_center.y - wall_center.y).abs() < half_size.y
+    match hitbox.shape {
+        CollisionShape::Rectangle => {
+            let hitbox_center = position + hitbox.offset;
+            let wall_center = Vec2::new(wall.x as f32, wall.y as f32);
+            let half_size = hitbox.size / 2.0 + Vec2::splat(0.5);
+            (hitbox_center.x - wall_center.x).abs() < half_size.x
+                && (hitbox_center.y - wall_center.y).abs() < half_size.y
+        }
+    }
 }
 
 fn clamp_to_walls(mut position: Vec2, movement: Vec2, hitbox: &Hitbox, walls: &[IVec2]) -> Vec2 {

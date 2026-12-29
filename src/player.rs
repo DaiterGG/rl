@@ -1,9 +1,10 @@
 use bevy::prelude::*;
 
 use crate::{
+    collision::{CollisionShape, CollisionType},
     gun::{self, GunKind},
     health::Hp,
-    hitbox::{Hitbox, HitboxKind},
+    hitbox::Hitbox,
     inventory::Inventory,
     velocity::Velocity,
 };
@@ -18,7 +19,8 @@ pub fn init(commands: &mut Commands, position: Vec2) {
             Hp(1),
             Velocity(Vec2::ZERO),
             Hitbox {
-                kind: HitboxKind::Player,
+                kind: CollisionType::Player,
+                shape: CollisionShape::Rectangle,
                 size: Vec2::ONE,
                 offset: Vec2::ZERO,
             },
