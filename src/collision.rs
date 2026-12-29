@@ -143,8 +143,7 @@ pub fn bullet_hits(
                     target_hitbox,
                 )
             {
-                hp.0 =
-                    hp.0.saturating_sub(bullet.inventory_bullet.stats.base_damage);
+                hp.0 = (hp.0 - bullet.inventory_bullet.stats.base_damage).max(0.0);
                 bullet.on_hit();
                 commands.entity(bullet_entity).despawn();
                 hit = true;

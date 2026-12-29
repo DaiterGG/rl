@@ -29,7 +29,7 @@ pub fn spawn(commands: &mut Commands, kind: EnemyKind, position: Vec2) -> Entity
     let entity = commands
         .spawn((
             Enemy { kind },
-            Hp(1),
+            Hp(1.0),
             Hitbox {
                 kind: CollisionType::Enemy,
                 shape: CollisionShape::Rectangle { size: Vec2::ONE },

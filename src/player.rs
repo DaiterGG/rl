@@ -16,7 +16,7 @@ pub fn init(commands: &mut Commands, position: Vec2) {
     let player = commands
         .spawn((
             Player,
-            Hp(1),
+            Hp(1.0),
             Velocity(Vec2::ZERO),
             Hitbox {
                 kind: CollisionType::Player,

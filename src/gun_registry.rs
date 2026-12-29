@@ -10,7 +10,7 @@ pub fn assemble(kind: GunKind) -> (Gun, Inventory) {
         GunKind::Revolver => (
             Gun {
                 kind,
-                bullet: InventoryBullet::from_kind(BulletKind::Bullet),
+                bullet: InventoryBullet::from_kind(BulletKind::Bullet44),
                 shot_delay: 300.0,
                 reload_delay: 2.0,
             },
@@ -19,7 +19,7 @@ pub fn assemble(kind: GunKind) -> (Gun, Inventory) {
         GunKind::Pistol => (
             Gun {
                 kind,
-                bullet: InventoryBullet::from_kind(BulletKind::Bullet),
+                bullet: InventoryBullet::from_kind(BulletKind::Bullet44),
                 shot_delay: 200.0,
                 reload_delay: 1500.0,
             },
@@ -28,7 +28,7 @@ pub fn assemble(kind: GunKind) -> (Gun, Inventory) {
         GunKind::Smg => (
             Gun {
                 kind,
-                bullet: InventoryBullet::from_kind(BulletKind::Bullet),
+                bullet: InventoryBullet::from_kind(BulletKind::Bullet9),
                 shot_delay: 50.0,
                 reload_delay: 3000.0,
             },
@@ -43,15 +43,15 @@ mod tests {
 
     #[test]
     fn assembles_each_gun_with_its_configured_inventory() {
-        for (kind, capacity) in [
-            (GunKind::Revolver, 6),
-            (GunKind::Pistol, 12),
-            (GunKind::Smg, 25),
+        for (kind, bullet_kind, capacity) in [
+            (GunKind::Revolver, BulletKind::Bullet44, 6),
+            (GunKind::Pistol, BulletKind::Bullet44, 12),
+            (GunKind::Smg, BulletKind::Bullet9, 25),
         ] {
             let (gun, inventory) = assemble(kind);
 
             assert_eq!(gun.kind, kind);
-            assert_eq!(gun.bullet.kind, BulletKind::Bullet);
+            assert_eq!(gun.bullet.kind, bullet_kind);
             assert_eq!(inventory.max_capacity(), capacity);
             assert!(inventory.items().is_empty());
         }
