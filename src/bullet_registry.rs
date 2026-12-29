@@ -3,6 +3,9 @@ use bevy::prelude::*;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BulletKind {
     Bullet,
+    Bullet44,
+    Bullet55,
+    Bullet9,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -14,11 +17,13 @@ pub struct BulletStats {
 
 pub fn base_stats(kind: BulletKind) -> BulletStats {
     match kind {
-        BulletKind::Bullet => BulletStats {
-            base_damage: 1,
-            base_velocity: Vec2::new(0.0, 10.0),
-            hitbox_size: Vec2::new(0.25, 0.25),
-        },
+        BulletKind::Bullet | BulletKind::Bullet44 | BulletKind::Bullet55 | BulletKind::Bullet9 => {
+            BulletStats {
+                base_damage: 1,
+                base_velocity: Vec2::new(0.0, 10.0),
+                hitbox_size: Vec2::new(0.25, 0.25),
+            }
+        }
     }
 }
 
@@ -27,14 +32,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn returns_base_stats_for_bullet_kind() {
-        assert_eq!(
-            base_stats(BulletKind::Bullet),
-            BulletStats {
-                base_damage: 1,
-                base_velocity: Vec2::new(0.0, 10.0),
-                hitbox_size: Vec2::new(0.25, 0.25),
-            }
-        );
+    fn returns_base_stats_for_each_bullet_kind() {
+        let expected = BulletStats {
+            base_damage: 1,
+            base_velocity: Vec2::new(0.0, 10.0),
+            hitbox_size: Vec2::new(0.25, 0.25),
+        };
+        for kind in [
+            BulletKind::Bullet,
+            BulletKind::Bullet44,
+            BulletKind::Bullet55,
+            BulletKind::Bullet9,
+        ] {
+            assert_eq!(base_stats(kind), expected);
+        }
     }
 }
