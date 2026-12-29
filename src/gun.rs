@@ -24,9 +24,9 @@ impl GunKind {
         }
     }
 
-    pub fn inventory_capacity(self) -> usize {
+    pub fn base_inventory_capacity(self) -> usize {
         match self {
-            Self::Pistol => 12,
+            Self::Revolver => 6,Self::Pistor => 12,Self::SMG => 25,
         }
     }
 }
@@ -104,7 +104,8 @@ pub fn spawn(commands: &mut Commands, parent: Entity, kind: GunKind, position: V
                 shot_delay: 0.0,
                 reload_delay: 0.0,
             },
-            Inventory::with_capacity(kind.inventory_capacity()),
+            Inventory::with_capacity(kind.base_
+        base_inventory_capacity()),
             Transform::from_translation(position.extend(0.0)),
             ChildOf(parent),
         ))

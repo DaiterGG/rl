@@ -1,0 +1,39 @@
+you are robot
+you are dying with time
+you can heal by killing enemies
+game has 2 stages: fight and upgrade
+upgrade has no time limit
+
+you have a weapon kick that can damage and reflect bullets, right click
+lmb to shoot
+
+you need to kill as much as possible on a timer
+spawn multiplies for each enemie you kill, in a stage enemies constantly increase
+dying before timer run out, you loose economy tempo
+if you good enough and kill enough enemies in time you get an additional stage that reset timer
+after death or timeout you go upgrade and back into fight
+you have limited firghts before boss comes in
+boss is a damage check, bad upgrades or many death, you die to a boss and it's permadeath
+after boss you continue on a regular stages
+first stages are easyier and faster to finish when you get to late stages
+
+you have different weapons
+start is revolver
+following better realitic weapons
+following high tech/scifi weapons
+has 6 bullet clip
+'bullet' is a card that can be swapped out to something else
+after clip is ended, you reload
+you can swap to a modifier: you shoot less time, reload sooner, but next shot is buffed
+you can swap to upgraded bullet
+you can get new weapons with different clips, reload, shot speed ect
+weapons have different bullet types, so revolver cannot shoot grenades, but can share some buffed bullets with other weapons
+ammo get a lot of slots with progression: 12, 30
+weapons are balasced with their slot amount: explocive and shotguns always have less slot with their progression
+
+palyer have 2 equip slots, 2 'left at home' slots, and temporary weapons on the floor
+
+idea
+  you get 3 weapons/items to choose from, first you choose cost x, second you choose cost x*2 or x*3 ect
+
+there is a prevew in the crafting inventory that shoots the gun constantly
