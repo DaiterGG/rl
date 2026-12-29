@@ -4,6 +4,7 @@ use crate::{
     bullet::{self, InventoryBullet},
     gun_registry,
     input_events::{InputAction, InputState, MouseWorldPosition},
+    inventory::Item,
     player::Player,
     player_inventory::PlayerInventory,
 };
@@ -76,13 +77,64 @@ pub fn update(
 }
 
 pub fn spawn(commands: &mut Commands, parent: Entity, kind: GunKind, position: Vec2) -> Entity {
-    let (gun, inventory) = gun_registry::assemble(kind);
-    commands
+    let (gun, mut inventory) = gun_registry::assemble(kind);
+    let bullet_kind = gun.bullet.kind;
+    let gun_entity = commands
         .spawn((
             gun,
-            inventory,
             Transform::from_translation(position.extend(0.0)),
             ChildOf(parent),
         ))
-        .id()
+        .id();
+
+    for _ in 0..inventory.max_capacity() {
+        let bullet_entity = commands
+            .spawn((
+                Item,
+                InventoryBullet::from_kind(bullet_kind),
+                ChildOf(gun_entity),
+            ))
+            .id();
+        inventory
+            .try_add(bullet_entity)
+            .expect("A gun inventory should fit its base bullets");
+    }
+
+    commands.entity(gun_entity).insert(inventory);
+    gun_entity
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{bullet_registry::BulletKind, inventory::Inventory};
+
+    #[derive(Resource, Default)]
+    struct SpawnedGun(Option<Entity>);
+
+    fn spawn_test_gun(mut commands: Commands, mut spawned_gun: ResMut<SpawnedGun>) {
+        let parent = commands.spawn_empty().id();
+        spawned_gun.0 = Some(spawn(&mut commands, parent, GunKind::Pistol, Vec2::ZERO));
+    }
+
+    #[test]
+    fn spawn_fills_gun_inventory_with_its_base_bullets() {
+        let mut app = App::new();
+        app.init_resource::<SpawnedGun>()
+            .add_systems(Startup, spawn_test_gun);
+        app.update();
+
+        let world = app.world();
+        let gun_entity = world.resource::<SpawnedGun>().0.unwrap();
+        let inventory = world.get::<Inventory>(gun_entity).unwrap();
+
+        assert_eq!(inventory.items().len(), inventory.max_capacity());
+        for item_entity in inventory.items() {
+            assert!(world.get::<Item>(*item_entity).is_some());
+            assert_eq!(
+                world.get::<InventoryBullet>(*item_entity).unwrap().kind,
+                BulletKind::Bullet44
+            );
+        }
+    }
 }
