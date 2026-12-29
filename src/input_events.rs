@@ -71,7 +71,7 @@ pub struct InputBindings {
 impl Default for InputBindings {
     fn default() -> Self {
         let bindings = HashMap::from([
-            (InputBinding::Key(KeyCode::F6), InputAction::ToggleDebugUi),
+            (InputBinding::Key(KeyCode::F2), InputAction::ToggleDebugUi),
             (InputBinding::Key(KeyCode::KeyW), InputAction::MoveUp),
             (InputBinding::Key(KeyCode::ArrowUp), InputAction::MoveUp),
             (InputBinding::Key(KeyCode::KeyS), InputAction::MoveDown),
