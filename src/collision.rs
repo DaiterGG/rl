@@ -1,8 +1,8 @@
 use bevy::prelude::*;
 
 use crate::{
-    bullet::Bullet, enemy::Enemy, health::Hp, hitbox::CollisionShape, hitbox::Hitbox, map::Wall,
-    player::Player, velocity::Velocity,
+    bullet::RealBullet, enemy::Enemy, health::Hp, hitbox::CollisionShape, hitbox::Hitbox,
+    map::Wall, player::Player, velocity::Velocity,
 };
 
 #[repr(u8)]
@@ -69,7 +69,7 @@ type BulletHitQuery<'w, 's> = Query<
     's,
     (
         Entity,
-        &'static mut Bullet,
+        &'static mut RealBullet,
         &'static Transform,
         &'static Hitbox,
     ),
@@ -143,7 +143,8 @@ pub fn bullet_hits(
                     target_hitbox,
                 )
             {
-                hp.0 = hp.0.saturating_sub(bullet.damage);
+                hp.0 =
+                    hp.0.saturating_sub(bullet.inventory_bullet.stats.base_damage);
                 bullet.on_hit();
                 commands.entity(bullet_entity).despawn();
                 hit = true;

@@ -4,6 +4,7 @@ use bevy::{
 };
 
 mod bullet;
+mod bullet_registry;
 mod camera;
 mod collision;
 mod debug_ui;

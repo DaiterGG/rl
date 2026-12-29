@@ -1,10 +1,8 @@
 use bevy::prelude::*;
 
 use crate::{
-    bullet::{self, BulletKind},
-    collision::CollisionType,
+    bullet::{self, InventoryBullet},
     gun_registry,
-    hitbox::{CollisionShape, Hitbox},
     input_events::{InputAction, InputState, MouseWorldPosition},
     player::Player,
     player_inventory::PlayerInventory,
@@ -22,7 +20,7 @@ pub enum GunKind {
 #[derive(Component)]
 pub struct Gun {
     pub kind: GunKind,
-    pub bullet_kind: BulletKind,
+    pub bullet: InventoryBullet,
     pub shot_delay: f32,
     pub reload_delay: f32, //todo: Implement reload behavior.
 }
@@ -34,20 +32,13 @@ impl Gun {
             return;
         }
 
-        let bullet_stats = self.bullet_kind.stats();
+        let bullet_stats = self.bullet.stats;
+        //todo: Read the selected bullet variant from this gun's inventory.
         bullet::spawn(
             commands,
-            self.bullet_kind,
-            bullet_stats.base_damage,
+            self.bullet,
             position,
             direction * bullet_stats.base_velocity.length(),
-            Hitbox {
-                kind: CollisionType::Bullet,
-                shape: CollisionShape::Rectangle {
-                    size: bullet_stats.hitbox_size,
-                },
-                offset: Vec2::ZERO,
-            },
         );
         self.shot_delay = SHOT_DELAY_SECONDS;
     }

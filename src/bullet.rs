@@ -1,44 +1,33 @@
 use bevy::prelude::*;
 
-use crate::{collision::CollisionType, hitbox::Hitbox, velocity::Velocity};
+use crate::{
+    bullet_registry::{self, BulletKind, BulletStats},
+    collision::CollisionType,
+    hitbox::{CollisionShape, Hitbox},
+    velocity::Velocity,
+};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum BulletKind {
-    Bullet,
+#[derive(Component, Clone, Copy)]
+pub struct InventoryBullet {
+    pub kind: BulletKind,
+    pub stats: BulletStats,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct BulletStats {
-    pub base_damage: u32,
-    pub base_velocity: Vec2,
-    pub hitbox_size: Vec2,
-}
-
-pub const BULLET_STATS: [(BulletKind, BulletStats); 1] = [(
-    BulletKind::Bullet,
-    BulletStats {
-        base_damage: 1,
-        base_velocity: Vec2::new(0.0, 10.0),
-        hitbox_size: Vec2::new(0.25, 0.25),
-    },
-)];
-
-impl BulletKind {
-    pub fn stats(self) -> &'static BulletStats {
-        BULLET_STATS
-            .iter()
-            .find_map(|(kind, stats)| (*kind == self).then_some(stats))
-            .expect("Every BulletKind should have an entry in BULLET_STATS")
+impl InventoryBullet {
+    pub fn from_kind(kind: BulletKind) -> Self {
+        Self {
+            kind,
+            stats: bullet_registry::base_stats(kind),
+        }
     }
 }
 
 #[derive(Component)]
-pub struct Bullet {
-    pub kind: BulletKind,
-    pub damage: u32,
+pub struct RealBullet {
+    pub inventory_bullet: InventoryBullet,
 }
 
-impl Bullet {
+impl RealBullet {
     pub fn on_hit(&mut self) {
         //todo
     }
@@ -46,18 +35,22 @@ impl Bullet {
 
 pub fn spawn(
     commands: &mut Commands,
-    kind: BulletKind,
-    damage: u32,
+    inventory_bullet: InventoryBullet,
     position: Vec2,
     velocity: Vec2,
-    mut hitbox: Hitbox,
 ) -> Entity {
-    hitbox.kind = CollisionType::Bullet;
+    let stats = inventory_bullet.stats;
     commands
         .spawn((
-            Bullet { kind, damage },
-            Sprite::from_color(Color::srgb(1.0, 0.75, 0.1), hitbox.size()),
-            hitbox,
+            RealBullet { inventory_bullet },
+            Sprite::from_color(Color::srgb(1.0, 0.75, 0.1), stats.hitbox_size),
+            Hitbox {
+                kind: CollisionType::Bullet,
+                shape: CollisionShape::Rectangle {
+                    size: stats.hitbox_size,
+                },
+                offset: Vec2::ZERO,
+            },
             Velocity(velocity),
             Transform::from_translation(position.extend(0.0)),
         ))
