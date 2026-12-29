@@ -10,8 +10,8 @@ pub fn assemble(kind: GunKind) -> (Gun, Inventory) {
             Gun {
                 kind,
                 bullet_kind: BulletKind::Bullet,
-                shot_delay: 0.0,
-                reload_delay: 0.0,
+                shot_delay: 300.0,
+                reload_delay: 2.0,
             },
             Inventory::with_capacity(6),
         ),
@@ -19,10 +19,10 @@ pub fn assemble(kind: GunKind) -> (Gun, Inventory) {
             Gun {
                 kind,
                 bullet_kind: BulletKind::Bullet,
-                shot_delay: 0.0,
-                reload_delay: 0.0,
+                shot_delay: 200.0,
+                reload_delay: 1500.0,
             },
-            Inventory::with_capacity(),
+            Inventory::with_capacity(12),
         ),
         GunKind::Smg => (
             Gun {
