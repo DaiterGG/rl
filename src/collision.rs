@@ -10,11 +10,26 @@ use crate::{
     velocity::Velocity,
 };
 
-type PlayerPushQuery = Query<(&Transform, &Hitbox, &mut Velocity), With<Player>>;
-type EnemyPushQuery = Query<(&Transform, &Hitbox, &mut Velocity), (With<Enemy>, Without<Player>)>;
-type BulletHitQuery = Query<(Entity, &mut Bullet, &Transform, &Hitbox)>;
-type TargetHitQuery = Query<(&Transform, &Hitbox, &mut Hp)>;
-type WallHitQuery = Query<(&Transform, &Hitbox), With<Wall>>;
+type PlayerPushQuery<'w, 's> =
+    Query<'w, 's, (&'static Transform, &'static Hitbox, &'static mut Velocity), With<Player>>;
+type EnemyPushQuery<'w, 's> = Query<
+    'w,
+    's,
+    (&'static Transform, &'static Hitbox, &'static mut Velocity),
+    (With<Enemy>, Without<Player>),
+>;
+type BulletHitQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Entity,
+        &'static mut Bullet,
+        &'static Transform,
+        &'static Hitbox,
+    ),
+>;
+type TargetHitQuery<'w, 's> = Query<'w, 's, (&'static Transform, &'static Hitbox, &'static mut Hp)>;
+type WallHitQuery<'w, 's> = Query<'w, 's, (&'static Transform, &'static Hitbox), With<Wall>>;
 
 pub fn resolve_entity_pushes(
     time: Res<Time>,
