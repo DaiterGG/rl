@@ -17,13 +17,26 @@ pub struct BulletStats {
 
 pub fn base_stats(kind: BulletKind) -> BulletStats {
     match kind {
-        BulletKind::Bullet | BulletKind::Bullet44 | BulletKind::Bullet55 | BulletKind::Bullet9 => {
-            BulletStats {
-                base_damage: 1,
-                base_velocity: Vec2::new(0.0, 10.0),
-                hitbox_size: Vec2::new(0.25, 0.25),
-            }
-        }
+        BulletKind::Bullet => BulletStats {
+            base_damage: 1,
+            base_velocity: Vec2::new(0.0, 10.0),
+            hitbox_size: Vec2::new(0.25, 0.25),
+        },
+        BulletKind::Bullet44 => BulletStats {
+            base_damage: 1,
+            base_velocity: Vec2::new(0.0, 10.0),
+            hitbox_size: Vec2::new(0.25, 0.25),
+        },
+        BulletKind::Bullet55 => BulletStats {
+            base_damage: 1,
+            base_velocity: Vec2::new(0.0, 10.0),
+            hitbox_size: Vec2::new(0.25, 0.25),
+        },
+        BulletKind::Bullet9 => BulletStats {
+            base_damage: 1,
+            base_velocity: Vec2::new(0.0, 10.0),
+            hitbox_size: Vec2::new(0.25, 0.25),
+        },
     }
 }
 
