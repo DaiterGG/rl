@@ -2,7 +2,6 @@ use bevy::prelude::*;
 
 use crate::input_events::{InputAction, InputState};
 use crate::{
-    debug_ui::DebugUi,
     enemy::Enemy,
     player::Player,
     tuning::{TuningId, TuningValues},
@@ -18,15 +17,10 @@ pub fn reset_character_velocity(
 }
 
 pub fn apply_player_input(
-    debug_ui: Res<DebugUi>,
     input_state: Res<InputState>,
     tuning: Res<TuningValues>,
     mut players: Query<&mut Velocity, With<Player>>,
 ) {
-    if debug_ui.enabled {
-        return;
-    }
-
     let mut direction = Vec2::ZERO;
     if input_state.is_pressed(InputAction::MoveUp) {
         direction.y += 1.0;
