@@ -25,11 +25,11 @@ mod tuning_ui;
 mod velocity;
 
 #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
-mod int_test;
+mod test;
 
 fn main() {
     #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
-    let int_test_name = match int_test::requested_test() {
+    let int_test_name = match test::requested_test() {
         Ok(test_name) => test_name,
         Err(error) => {
             eprintln!("{error}");
@@ -79,7 +79,7 @@ fn main() {
 
     #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
     if let Some(test_name) = int_test_name {
-        if let Err(error) = int_test::install(&mut app, &test_name) {
+        if let Err(error) = test::install(&mut app, &test_name) {
             eprintln!("{error}");
             std::process::exit(2);
         }
