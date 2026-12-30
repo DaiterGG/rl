@@ -45,3 +45,20 @@ to stop the server. To build static files for hosting instead, run
 `trunk build --release`. The site is written to `dist/` and must be served over
 HTTP; opening `index.html` directly with `file://` will not load the
 WebAssembly app.
+
+## Audio bitrate listening quiz
+
+The local listening quiz uses the ten WAV tracks in
+`~/Work/free-cc-wav-sampler`. Generate MP3 versions at 320, 192, 128, and
+64 kbps, then serve the quiz with byte-range audio streaming:
+
+```sh
+./scripts/prepare-audio-quiz.sh
+python3 scripts/serve-audio-quiz.py
+```
+
+Open `http://127.0.0.1:8000/`. Set `AUDIO_DATA_DIR` to use a different dataset
+directory. The quiz keeps the original WAVs unchanged and uses a shuffled
+two-sample comparison for each of the ten tracks.
+The MP3 variants are cached on disk; the quiz only streams them, and rerunning
+the encoder reuses existing non-empty files.

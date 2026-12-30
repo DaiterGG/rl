@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111411">
+    <title>Listening Lab — Lossy Audio Quiz</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #111411;
+        color: #eef0e9;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --muted: #a4aea2;
+        --line: #394239;
+        --panel: #1b211b;
+        --green: #b6ef86;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        padding: 48px 20px;
+        background:
+          radial-gradient(ellipse at 50% -15%, #334b32 0, transparent 48%),
+          #111411;
+      }
+
+      main { width: min(760px, 100%); margin: 0 auto; }
+      .eyebrow { color: var(--green); font-size: .75rem; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; }
+      h1 { margin: 10px 0 8px; font-size: clamp(2rem, 6vw, 3.2rem); letter-spacing: -.045em; }
+      .intro { max-width: 620px; margin: 0; color: var(--muted); line-height: 1.65; }
+
+      .topline {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin: 20px 0 14px;
+      }
+
+      .progress { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
+      .progress strong { color: #fff; }
+      .format-picker {
+        display: flex;
+        align-items: end;
+        gap: 12px;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: #171d17;
+      }
+      .format-picker .guess { flex: 1; margin-top: 0; }
+      .format-error { align-self: center; margin: 0; color: #ffb7a8; font-size: .82rem; }
+      button, select { font: inherit; }
+      button {
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 10px 14px;
+        background: #252d25;
+        color: #f2f4ed;
+        cursor: pointer;
+      }
+      button:hover:not(:disabled) { border-color: #758b6c; background: #2b372a; }
+      button:focus-visible, select:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+      button:disabled { cursor: not-allowed; opacity: .46; }
+
+      .card {
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: color-mix(in srgb, var(--panel) 95%, transparent);
+        box-shadow: 0 24px 70px #0005;
+      }
+
+      .track {
+        padding: 22px 24px 20px;
+        border-bottom: 1px solid var(--line);
+      }
+      .track h2 { margin: 0 0 5px; font-size: 1.25rem; }
+      .track p { margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.55; }
+      .track .genre { margin-top: 8px; color: #c5d5bc; font-size: .82rem; }
+      .track a { color: var(--green); text-underline-offset: 3px; }
+
+      .samples {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        padding: 18px 24px;
+      }
+      .sample {
+        min-width: 0;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: #151a15;
+      }
+      .sample h3 { margin: 0 0 12px; font-size: .96rem; }
+      audio { display: block; width: 100%; height: 40px; }
+      .guess { display: grid; gap: 7px; margin-top: 17px; }
+      label { color: var(--muted); font-size: .82rem; }
+      select {
+        width: 100%;
+        border: 1px solid #4a5549;
+        border-radius: 8px;
+        padding: 10px;
+        background: #202720;
+        color: #f2f4ed;
+      }
+      .result {
+        min-height: 26px;
+        margin-top: 10px;
+        color: var(--muted);
+        font-size: .87rem;
+        line-height: 1.5;
+      }
+      .result.correct { color: var(--green); }
+      .result.wrong { color: #ffb7a8; }
+
+      .actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 0 24px 22px;
+      }
+      .score { color: var(--muted); font-size: .88rem; }
+      .primary { border-color: var(--green); background: var(--green); color: #172014; font-weight: 750; }
+      .primary:hover:not(:disabled) { border-color: #d3ffb0; background: #d3ffb0; color: #172014; }
+
+      .disclaimer {
+        margin: 18px 2px 0;
+        color: #899389;
+        font-size: .79rem;
+        line-height: 1.6;
+      }
+      .finished { padding: 36px 24px; text-align: center; }
+      .finished h2 { margin: 0 0 10px; font-size: 1.6rem; }
+      .finished p { margin: 0 0 22px; color: var(--muted); line-height: 1.6; }
+      .error { color: #ffb7a8; }
+
+      @media (max-width: 600px) {
+        body { padding: 30px 14px; }
+        .topline { align-items: flex-start; }
+        .format-picker { flex-wrap: wrap; }
+        .format-picker .guess { min-width: calc(50% - 6px); }
+        .format-picker button { width: 100%; }
+        .samples { grid-template-columns: 1fr; padding: 14px; }
+        .track { padding: 18px 16px; }
+        .actions { padding: 0 14px 16px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="eyebrow">Listening lab · 10 tracks</div>
+        <h1>Can you hear the bitrate?</h1>
+        <p class="intro">Choose two formats to compare. Each track is played twice in a shuffled order; listen to samples A and B, then match each one to its format. Use headphones and the player controls to replay or seek.</p>
+      </header>
+
+      <div class="format-picker">
+        <div class="guess">
+          <label for="format-one">Format one</label>
+          <select id="format-one"></select>
+        </div>
+        <div class="guess">
+          <label for="format-two">Format two</label>
+          <select id="format-two"></select>
+        </div>
+        <button id="reset" type="button">Start / reset quiz</button>
+        <p class="format-error" id="format-error" role="status"></p>
+      </div>
+
+      <div class="topline">
+        <div class="progress" id="progress" aria-live="polite"></div>
+      </div>
+
+      <section class="card" id="quiz" aria-live="polite"></section>
+      <p class="disclaimer">WAV is the original lossless PCM file. The MP3 versions were encoded from that WAV with LAME; lower bitrates use more compression. Playback volume and equipment can affect what you hear.</p>
+    </main>
+
+    <script>
+      "use strict";
+
+      const qualities = [
+        { id: "wav", label: "WAV · lossless" },
+        { id: "320", label: "MP3 · 320 kbps" },
+        { id: "192", label: "MP3 · 192 kbps" },
+        { id: "128", label: "MP3 · 128 kbps" },
+        { id: "64", label: "MP3 · 64 kbps" },
+      ];
+
+      const tracks = [
+        { id: "01", file: "01-experimental-electronic-james-leight-modular-improvisation-17a.wav", title: "Modular Improvisation 17a", artist: "James Anthony Leight", genre: "Experimental electronic / modular improvisation", source: "https://archive.org/details/ModularImprovisation17b06122016RawSession2017022415.14", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/" },
+        { id: "02", file: "02-electronic-tape-rob-canning-nyfiken-pa-gransen.wav", title: "Nyfiken På Gränsen", artist: "Rob Canning", genre: "Electronic / tape music", source: "https://archive.org/details/NyfikenPaGransen", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/" },
+        { id: "03", file: "03-free-jazz-new-loft-starting-to-start.wav", title: "Starting to Start", artist: "New Loft", genre: "Free jazz / improvisation", source: "https://archive.org/details/StartingToStart", license: "CC BY-SA 3.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/" },
+        { id: "04", file: "04-avant-garde-classical-chasma-moderne-musik.wav", title: "Moderne Musik op. 228", artist: "CHASMA", genre: "Atonal / avant-garde classical", source: "https://archive.org/details/pandacd-4401-moderne-musik", license: "CC BY 3.0", licenseUrl: "https://creativecommons.org/licenses/by/3.0/" },
+        { id: "05", file: "05-reggae-mournful-skank-nouria.wav", title: "Nouria", artist: "Mournful Skank", genre: "Reggae / dub", source: "https://archive.org/details/7Nouria", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/" },
+        { id: "06", file: "06-folk-chroma-sys-salt-ledger.wav", title: "The Salt Ledger Songs Washed Clean", artist: "chroma.sys", genre: "British folk revival / psychedelic folk", source: "https://archive.org/details/the-salt-ledger-songs-washed-clean", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/" },
+        { id: "07", file: "07-experimental-hip-hop-wilck-ael-bazii13.wav", title: "BAZii13", artist: "WILCKAEL", genre: "Experimental hip-hop / dancehall", source: "https://archive.org/details/WILCKAEL_Session2012", license: "CC BY-SA 3.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/" },
+        { id: "08", file: "08-psych-blues-rock-mother-witch-damask.wav", title: "Damask", artist: "Mother Witch", genre: "Psychedelic / blues rock", source: "https://archive.org/details/a-700d", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/" },
+        { id: "09", file: "09-cumbia-txampa-saca-te-una-chela.wav", title: "Sácate una chela", artist: "Txampa Banda", genre: "Cumbia / reggae", source: "https://archive.org/details/txampabanda", license: "CC BY-ND 3.0", licenseUrl: "https://creativecommons.org/licenses/by-nd/3.0/" },
+        { id: "10", file: "10-experimental-ambient-kleinhirnkammer-bassambiance-1.wav", title: "Bassambiance #1", artist: "kleinhirnkammer", genre: "Experimental ambient / drone", source: "https://archive.org/details/kleinhirnkammer-an-ambient-sonic-journey-bass-improvisations-2026", license: "CC BY-ND 4.0", licenseUrl: "https://creativecommons.org/licenses/by-nd/4.0/" },
+      ];
+
+      const quiz = document.querySelector("#quiz");
+      const progress = document.querySelector("#progress");
+      const reset = document.querySelector("#reset");
+      const formatOne = document.querySelector("#format-one");
+      const formatTwo = document.querySelector("#format-two");
+      const formatError = document.querySelector("#format-error");
+      let rounds = [];
+      let roundIndex = 0;
+      let correctCount = 0;
+      let checked = false;
+      let activePair = [];
+
+      function populateFormatChoices() {
+        const options = qualities.map((quality) =>
+          `<option value="${quality.id}">${quality.label}</option>`
+        ).join("");
+        formatOne.innerHTML = options;
+        formatTwo.innerHTML = options;
+        formatOne.value = "wav";
+        formatTwo.value = "320";
+      }
+
+      function shuffle(items) {
+        const result = [...items];
+        for (let i = result.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [result[i], result[j]] = [result[j], result[i]];
+        }
+        return result;
+      }
+
+      function makeRounds() {
+        return shuffle(tracks).map((track) => {
+          return { track, pair: shuffle(activePair) };
+        });
+      }
+
+      function beginQuiz() {
+        if (formatOne.value === formatTwo.value) {
+          formatError.textContent = "Choose two different formats.";
+          return;
+        }
+        formatError.textContent = "";
+        activePair = [formatOne.value, formatTwo.value].map((id) =>
+          qualities.find((quality) => quality.id === id)
+        );
+        rounds = makeRounds();
+        roundIndex = 0;
+        correctCount = 0;
+        checked = false;
+        renderRound();
+      }
+
+      function audioPath(track, quality) {
+        return quality === "wav"
+          ? `/wav/${encodeURIComponent(track.file)}`
+          : `/audio/${track.id}-${quality}.mp3`;
+      }
+
+      function guessOptions() {
+        return `<option value="">Choose a format…</option>${activePair.map((quality) =>
+          `<option value="${quality.id}">${quality.label}</option>`
+        ).join("")}`;
+      }
+
+      function renderRound() {
+        quiz.querySelectorAll("audio").forEach((player) => {
+          player.pause();
+          player.removeAttribute("src");
+          player.load();
+        });
+        checked = false;
+        const round = rounds[roundIndex];
+        if (!round) {
+          progress.innerHTML = `<strong>Complete</strong> · ${tracks.length} tracks`;
+          quiz.innerHTML = `
+            <div class="finished">
+              <h2>Listening session complete</h2>
+              <p>You identified ${correctCount} of ${tracks.length * 2} samples correctly.</p>
+              <button class="primary" id="play-again" type="button">Play again</button>
+            </div>`;
+          document.querySelector("#play-again").addEventListener("click", beginQuiz);
+          return;
+        }
+
+        progress.innerHTML = `<strong>Track ${roundIndex + 1}</strong> of ${tracks.length} <span aria-hidden="true">·</span> ${correctCount} correct`;
+        const track = round.track;
+        quiz.innerHTML = `
+          <div class="track">
+            <h2>${track.title}</h2>
+            <p>${track.artist} · <a href="${track.source}" target="_blank" rel="noopener noreferrer">source</a> · <a href="${track.licenseUrl}" target="_blank" rel="noopener noreferrer">${track.license}</a></p>
+            <p class="genre">${track.genre}</p>
+          </div>
+          <div class="samples">
+            ${round.pair.map((quality, index) => `
+              <div class="sample">
+                <h3>Sample ${index === 0 ? "A" : "B"}</h3>
+                <audio controls preload="none" aria-label="Sample ${index === 0 ? "A" : "B"} audio"></audio>
+                <div class="guess">
+                  <label for="guess-${index}">Your quality guess</label>
+                  <select id="guess-${index}">${guessOptions()}</select>
+                </div>
+                <div class="result" id="result-${index}" aria-live="polite"></div>
+              </div>`).join("")}
+          </div>
+          <div class="actions">
+            <div class="score">Two different qualities · answers stay hidden until checked</div>
+            <button class="primary" id="check" type="button" disabled>Check answers</button>
+          </div>`;
+
+        const players = [...quiz.querySelectorAll("audio")];
+        players.forEach((player, index) => {
+          player.src = audioPath(track, round.pair[index].id);
+          player.addEventListener("play", () => {
+            players.forEach((other) => {
+              if (other !== player) other.pause();
+            });
+          });
+        });
+
+        const guesses = [...quiz.querySelectorAll("select")];
+        const check = quiz.querySelector("#check");
+        guesses.forEach((select) => select.addEventListener("change", () => {
+          check.disabled = checked || guesses.some((guess) => !guess.value);
+        }));
+        check.addEventListener("click", checkAnswers);
+      }
+
+      function checkAnswers() {
+        if (checked) return;
+        checked = true;
+        const round = rounds[roundIndex];
+        const guesses = [...quiz.querySelectorAll("select")];
+        let roundCorrect = 0;
+
+        guesses.forEach((select, index) => {
+          const actual = round.pair[index];
+          const correct = select.value === actual.id;
+          if (correct) roundCorrect++;
+          select.disabled = true;
+          const result = quiz.querySelector(`#result-${index}`);
+          result.className = `result ${correct ? "correct" : "wrong"}`;
+          result.textContent = `${correct ? "Correct" : "Not quite"} — ${actual.label}`;
+        });
+
+        correctCount += roundCorrect;
+        const actions = quiz.querySelector(".actions");
+        actions.querySelector(".score").textContent = `${roundCorrect} of 2 correct`;
+        const button = actions.querySelector("#check");
+        button.textContent = roundIndex === tracks.length - 1 ? "See results" : "Next track";
+        button.disabled = false;
+        button.addEventListener("click", () => {
+          roundIndex++;
+          renderRound();
+        }, { once: true });
+        progress.innerHTML = `<strong>Track ${roundIndex + 1}</strong> of ${tracks.length} <span aria-hidden="true">·</span> ${correctCount} correct`;
+      }
+
+      reset.addEventListener("click", beginQuiz);
+      populateFormatChoices();
+      beginQuiz();
+    </script>
+  </body>
+</html>
