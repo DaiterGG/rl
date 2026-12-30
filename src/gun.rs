@@ -2,6 +2,7 @@ use bevy::prelude::*;
 
 use crate::{
     bullet::{self, InventoryBullet},
+    bullet_registry::BulletKind,
     gun_registry,
     input_events::{InputAction, InputState, MouseWorldPosition},
     inventory::{Inventory, Item},
@@ -25,6 +26,18 @@ pub struct Gun {
     pub next_slot: usize,
     pub shot_delay: f32,
     pub reload_delay: f32, //todo: Implement reload behavior.
+}
+
+impl Default for Gun {
+    fn default() -> Self {
+        Self {
+            kind: GunKind::Pistol,
+            bullet: InventoryBullet::from_kind(BulletKind::Bullet44),
+            next_slot: 0,
+            shot_delay: 200.0,
+            reload_delay: 1500.0,
+        }
+    }
 }
 
 impl Gun {
