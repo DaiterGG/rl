@@ -267,8 +267,8 @@ fn spawn_tuning_panel(mut commands: Commands, tuning: Res<TuningValues>) {
 
 fn sync_panel_visibility(
     debug_ui: Res<DebugUi>,
-    mut tuning_panels: Query<&mut Node, With<TuningPanel>>,
-    mut debug_panels: Query<&mut Node, With<DebugControlsPanel>>,
+    mut tuning_panels: Query<&mut Node, (With<TuningPanel>, Without<DebugControlsPanel>)>,
+    mut debug_panels: Query<&mut Node, (With<DebugControlsPanel>, Without<TuningPanel>)>,
     mut input_focus: ResMut<InputFocus>,
 ) {
     let display = if debug_ui.panel_open {
@@ -294,11 +294,11 @@ fn sync_panel_visibility(
 }
 
 fn update_entries(
-    search_inputs: Query<&EditableText, With<SearchInput>>,
+    search_inputs: Query<&EditableText, (With<SearchInput>, Without<TuningValueInput>)>,
     input_focus: Res<InputFocus>,
     mut tuning: ResMut<TuningValues>,
     mut entries: Query<(&TuningEntry, &mut Node)>,
-    mut value_inputs: Query<(Entity, &TuningValueInput, &mut EditableText)>,
+    mut value_inputs: Query<(Entity, &TuningValueInput, &mut EditableText), Without<SearchInput>>,
 ) {
     let search = search_inputs
         .single()
@@ -425,5 +425,23 @@ fn save_tuning_on_activate(
         && let Err(error) = tuning.save_pending_file()
     {
         error!("Could not save tuning values: {error}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn panel_visibility_systems_initialize_with_disjoint_nodes() {
+        let mut app = App::new();
+        app.init_resource::<DebugUi>()
+            .init_resource::<TuningValues>()
+            .init_resource::<InputFocus>()
+            .init_resource::<ButtonInput<MouseButton>>()
+            .init_resource::<Time>()
+            .add_plugins(TuningUiPlugin);
+
+        app.update();
     }
 }
