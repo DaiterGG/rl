@@ -18,3 +18,25 @@ pub struct ModifierState {
     pub base_velocity: Vec2,
     pub hitbox_size: Vec2,
 }
+
+impl std::ops::Add for ModifierState {
+    type Output = Self;
+
+    fn add(self, rhs: Self) -> Self::Output {
+        Self {
+            base_damage: self.base_damage + rhs.base_damage,
+            base_velocity: self.base_velocity + rhs.base_velocity,
+            hitbox_size: self.hitbox_size + rhs.hitbox_size,
+        }
+    }
+}
+
+impl std::iter::Sum for ModifierState {
+    fn sum<I: Iterator<Item = Self>>(iter: I) -> Self {
+        iter.fold(Self::default(), std::ops::Add::add)
+    }
+}
+
+pub fn spawn(commands: &mut Commands, kind: ModifierKind, state: ModifierState) -> Entity {
+    commands.spawn(Modifier { kind, state }).id()
+}
