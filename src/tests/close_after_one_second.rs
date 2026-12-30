@@ -2,7 +2,7 @@ use bevy::{app::AppExit, prelude::*};
 
 pub(super) fn install(app: &mut App) {
     app.init_resource::<CloseTimer>()
-        .add_systems(Startup, start_timer)
+        .add_systems(Startup, (start_timer, request_initial_screenshot))
         .add_systems(Update, exit_when_timer_finishes);
 }
 
@@ -17,6 +17,12 @@ impl Default for CloseTimer {
 
 fn start_timer(mut timer: ResMut<CloseTimer>) {
     timer.0.reset();
+}
+
+fn request_initial_screenshot(
+    mut request: MessageWriter<super::screenshots::IntegrationScreenshot>,
+) {
+    request.write(super::screenshots::IntegrationScreenshot);
 }
 
 fn exit_when_timer_finishes(

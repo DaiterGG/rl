@@ -1,6 +1,7 @@
 use bevy::prelude::*;
 
 use super::close_after_one_second;
+use super::screenshots;
 
 const AVAILABLE_TESTS: &[&str] = &["close-after-one-second"];
 
@@ -38,6 +39,7 @@ fn parse_test_args(
 pub fn install(app: &mut App, test_name: &str) -> Result<(), String> {
     match test_name {
         "close-after-one-second" => {
+            screenshots::install(app)?;
             close_after_one_second::install(app);
             Ok(())
         }

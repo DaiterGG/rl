@@ -15,11 +15,15 @@ cargo run
 
 Integration scenarios are available in debug desktop builds by passing
 `--int-test <test_name>` to the game executable. Each scenario registers its
-own systems. For example, to close the game one second after startup:
+own systems and can request screenshots. For example:
 
 ```powershell
 cargo run -- --int-test close-after-one-second
 ```
+
+The scenario captures an initial screenshot. Screenshots are saved as PNG files
+under `target/integration-tests/<run timestamp>/`. Scenarios can capture
+additional screenshots by writing an `IntegrationScreenshot` message.
 
 Without `--int-test`, integration scenario systems are not registered. The
 integration scenario code is excluded from release and WebAssembly builds.
