@@ -1,5 +1,8 @@
 use bevy::{
-    input_focus::InputFocus,
+    input_focus::{
+        InputFocus,
+        tab_navigation::{TabGroup, TabIndex, TabNavigationPlugin},
+    },
     picking::hover::Hovered,
     prelude::*,
     text::{EditableText, TextCursorStyle},
@@ -27,6 +30,7 @@ pub struct TuningUiPlugin;
 impl Plugin for TuningUiPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<DragState>()
+            .add_plugins(TabNavigationPlugin)
             .add_systems(Startup, spawn_tuning_panel)
             .add_systems(
                 Update,
@@ -96,6 +100,7 @@ fn spawn_tuning_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                 display: Display::None,
                 ..default()
             },
+            TabGroup::default(),
         ))
         .with_children(|panel| {
             panel.spawn((
@@ -124,6 +129,7 @@ fn spawn_tuning_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                         TextInput,
                         EditableText::new(""),
                         TextCursorStyle::default(),
+                        TabIndex(0),
                         TextFont::from_font_size(12.0),
                         TextColor(Color::WHITE),
                         Node {
@@ -136,7 +142,7 @@ fn spawn_tuning_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                     ));
                 });
 
-            for (id, label, key) in TUNING_ENTRIES {
+            for (index, (id, label, key)) in TUNING_ENTRIES.into_iter().enumerate() {
                 panel
                     .spawn((
                         TuningEntry { label, key },
@@ -168,6 +174,7 @@ fn spawn_tuning_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                             TextInput,
                             EditableText::new(tuning.get(id).to_string()),
                             TextCursorStyle::default(),
+                            TabIndex(index as i32 + 1),
                             TextFont::from_font_size(11.0),
                             TextColor(Color::WHITE),
                             Node {
