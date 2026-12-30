@@ -146,7 +146,7 @@ pub fn spawn(commands: &mut Commands, parent: Entity, kind: GunKind, position: V
         ))
         .id();
 
-    for _ in 0..inventory.max_capacity() {
+    for slot in 0..inventory.max_capacity() {
         let bullet_entity = commands
             .spawn((
                 Item,
@@ -155,7 +155,7 @@ pub fn spawn(commands: &mut Commands, parent: Entity, kind: GunKind, position: V
             ))
             .id();
         inventory
-            .try_add(bullet_entity)
+            .try_add(slot, bullet_entity)
             .expect("A gun inventory should fit its base bullets");
     }
 

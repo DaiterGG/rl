@@ -23,13 +23,16 @@ impl Inventory {
         self.items.len()
     }
 
-    pub fn try_add(&mut self, item: Entity) -> Result<(), Entity> {
-        if let Some(slot) = self.items.iter_mut().find(|slot| slot.is_none()) {
-            *slot = Some(item);
-            Ok(())
-        } else {
-            Err(item)
+    pub fn try_add(&mut self, slot: usize, item: Entity) -> Result<(), Entity> {
+        let Some(target) = self.items.get_mut(slot) else {
+            return Err(item);
+        };
+        if target.is_some() {
+            return Err(item);
         }
+
+        *target = Some(item);
+        Ok(())
     }
 }
 
@@ -44,8 +47,8 @@ mod tests {
         let second = world.spawn_empty().id();
         let mut inventory = Inventory::with_capacity(1);
 
-        assert_eq!(inventory.try_add(first), Ok(()));
-        assert_eq!(inventory.try_add(second), Err(second));
+        assert_eq!(inventory.try_add(0, first), Ok(()));
+        assert_eq!(inventory.try_add(0, second), Err(second));
         assert_eq!(inventory.items(), &[Some(first)]);
     }
 }
