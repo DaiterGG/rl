@@ -5,33 +5,31 @@ pub struct Item;
 
 #[derive(Component)]
 pub struct Inventory {
-    items: Vec<Entity>,
-    max_capacity: usize,
+    items: Vec<Option<Entity>>,
 }
 
 impl Inventory {
     pub fn with_capacity(max_capacity: usize) -> Self {
         Self {
-            items: Vec::new(),
-            max_capacity,
+            items: vec![None; max_capacity],
         }
     }
 
-    pub fn items(&self) -> &[Entity] {
+    pub fn items(&self) -> &[Option<Entity>] {
         &self.items
     }
 
     pub fn max_capacity(&self) -> usize {
-        self.max_capacity
+        self.items.len()
     }
 
     pub fn try_add(&mut self, item: Entity) -> Result<(), Entity> {
-        if self.items.len() >= self.max_capacity {
-            return Err(item);
+        if let Some(slot) = self.items.iter_mut().find(|slot| slot.is_none()) {
+            *slot = Some(item);
+            Ok(())
+        } else {
+            Err(item)
         }
-
-        self.items.push(item);
-        Ok(())
     }
 }
 
@@ -48,6 +46,6 @@ mod tests {
 
         assert_eq!(inventory.try_add(first), Ok(()));
         assert_eq!(inventory.try_add(second), Err(second));
-        assert_eq!(inventory.items(), &[first]);
+        assert_eq!(inventory.items(), &[Some(first)]);
     }
 }

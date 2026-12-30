@@ -69,10 +69,13 @@ impl Gun {
                 break;
             }
 
-            let Some(&item_entity) = inventory.items().get(self.next_slot) else {
+            let Some(item_slot) = inventory.items().get(self.next_slot).copied() else {
                 break;
             };
             self.next_slot = (self.next_slot + 1) % item_count;
+            let Some(item_entity) = item_slot else {
+                continue;
+            };
             fire -= 1;
 
             if let Ok(bullet) = bullets.get(item_entity) {
@@ -185,7 +188,7 @@ mod tests {
         let inventory = world.get::<Inventory>(gun_entity).unwrap();
 
         assert_eq!(inventory.items().len(), inventory.max_capacity());
-        for item_entity in inventory.items() {
+        for item_entity in inventory.items().iter().flatten() {
             assert!(world.get::<Item>(*item_entity).is_some());
             assert_eq!(
                 world.get::<InventoryBullet>(*item_entity).unwrap().kind,
@@ -220,7 +223,7 @@ mod tests {
         app.update();
 
         let gun_entity = app.world().resource::<SpawnedGun>().0.unwrap();
-        let first_item = app.world().get::<Inventory>(gun_entity).unwrap().items()[0];
+        let first_item = app.world().get::<Inventory>(gun_entity).unwrap().items()[0].unwrap();
         app.world_mut()
             .entity_mut(first_item)
             .insert(InventoryBullet::from_kind(BulletKind::Bullet55));
