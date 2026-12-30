@@ -1,15 +1,16 @@
 use bevy::{camera::ScalingMode, prelude::*};
 
-use crate::player::Player;
+use crate::{
+    player::Player,
+    tuning::{TuningId, TuningValues},
+};
 
-const VIEWPORT_WIDTH: f32 = 30.0;
-
-pub fn spawn_camera(mut commands: Commands) {
+pub fn spawn_camera(mut commands: Commands, tuning: Res<TuningValues>) {
     commands.spawn((
         Camera2d,
         Projection::from(OrthographicProjection {
             scaling_mode: ScalingMode::FixedHorizontal {
-                viewport_width: VIEWPORT_WIDTH,
+                viewport_width: tuning.get(TuningId::CameraViewportWidth),
             },
             ..OrthographicProjection::default_2d()
         }),
