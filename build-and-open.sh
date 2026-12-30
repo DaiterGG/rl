@@ -5,14 +5,12 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
-for tool in cargo rustup trunk python3; do
+for tool in cargo rustup trunk; do
     if ! command -v "$tool" >/dev/null 2>&1; then
         echo "Required command '$tool' was not found. Install Rust and Trunk first." >&2
         exit 1
     fi
 done
-
-python3 scripts/apply_tuning_defaults.py
 
 wasm_target='wasm32-unknown-unknown'
 if ! installed_targets="$(rustup target list --installed)"; then
