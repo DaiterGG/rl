@@ -12,7 +12,9 @@ use bevy::{
 
 use crate::{
     debug_ui::DebugUi,
+    player::Player,
     tuning::{TuningId, TuningValues},
+    velocity::Velocity,
 };
 
 const TUNING_ENTRIES: [(TuningId, &str, &str); 3] = [
@@ -39,6 +41,7 @@ impl Plugin for TuningUiPlugin {
                     update_entries,
                     drag_values,
                     update_hitbox_toggle,
+                    update_player_velocity,
                 ),
             )
             .add_observer(toggle_hitboxes_on_activate);
@@ -53,6 +56,9 @@ struct TuningPanel;
 
 #[derive(Component)]
 struct DebugControlsPanel;
+
+#[derive(Component)]
+struct PlayerVelocityReadout;
 
 #[derive(Component)]
 struct SearchInput;
@@ -270,6 +276,27 @@ fn spawn_tuning_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                 )],
             ));
         });
+
+    commands.spawn((
+        PlayerVelocityReadout,
+        GlobalZIndex(100),
+        Node {
+            position_type: PositionType::Absolute,
+            left: Val::Percent(50.0),
+            top: Val::Px(6.0),
+            width: Val::Px(240.0),
+            height: Val::Px(22.0),
+            margin: UiRect::left(Val::Px(-120.0)),
+            justify_content: JustifyContent::Center,
+            align_items: AlignItems::Center,
+            display: Display::None,
+            ..default()
+        },
+        Text::new("Player velocity: --"),
+        TextFont::from_font_size(12.0),
+        TextColor(Color::WHITE),
+        Pickable::IGNORE,
+    ));
 }
 
 fn sync_panel_visibility(
@@ -408,6 +435,34 @@ fn update_hitbox_toggle(
     for mut background in &mut buttons {
         if background.0 != color {
             background.0 = color;
+        }
+    }
+}
+
+fn update_player_velocity(
+    debug_ui: Res<DebugUi>,
+    players: Query<&Velocity, With<Player>>,
+    mut readouts: Query<(&mut Node, &mut Text), With<PlayerVelocityReadout>>,
+) {
+    let display = if debug_ui.panel_open {
+        Display::Flex
+    } else {
+        Display::None
+    };
+    let velocity_text = players.single().map_or_else(
+        |_| "Player velocity: unavailable".to_owned(),
+        |velocity| {
+            format!(
+                "Player velocity: x {:.2}, y {:.2}",
+                velocity.0.x, velocity.0.y
+            )
+        },
+    );
+
+    for (mut node, mut text) in &mut readouts {
+        node.display = display;
+        if text.0 != velocity_text {
+            text.0.clone_from(&velocity_text);
         }
     }
 }
