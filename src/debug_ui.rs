@@ -4,7 +4,8 @@ use crate::hitbox::Hitbox;
 
 #[derive(Resource, Default)]
 pub struct DebugUi {
-    pub enabled: bool,
+    pub panel_open: bool,
+    pub hitboxes_enabled: bool,
 }
 
 pub fn draw_hitboxes(
@@ -12,7 +13,7 @@ pub fn draw_hitboxes(
     hitboxes: Query<(&Transform, &Hitbox)>,
     mut gizmos: Gizmos,
 ) {
-    if !debug_ui.enabled {
+    if !debug_ui.hitboxes_enabled {
         return;
     }
 

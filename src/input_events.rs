@@ -294,7 +294,7 @@ fn handle_input_transition(transition: On<InputTransition>, mut debug_ui: ResMut
     }
 
     match transition.action {
-        InputAction::ToggleDebugUi => debug_ui.enabled = !debug_ui.enabled,
+        InputAction::ToggleDebugUi => debug_ui.panel_open = !debug_ui.panel_open,
         _ => {}
     }
 }

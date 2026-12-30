@@ -28,7 +28,16 @@ impl Plugin for TuningUiPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<DragState>()
             .add_systems(Startup, spawn_tuning_panel)
-            .add_systems(Update, (sync_panel_visibility, update_entries, drag_values));
+            .add_systems(
+                Update,
+                (
+                    sync_panel_visibility,
+                    update_entries,
+                    drag_values,
+                    update_hitbox_toggle,
+                ),
+            )
+            .add_observer(toggle_hitboxes_on_activate);
 
         #[cfg(not(target_arch = "wasm32"))]
         app.add_observer(save_tuning_on_activate);
@@ -37,6 +46,9 @@ impl Plugin for TuningUiPlugin {
 
 #[derive(Component)]
 struct TuningPanel;
+
+#[derive(Component)]
+struct DebugControlsPanel;
 
 #[derive(Component)]
 struct SearchInput;
@@ -52,6 +64,12 @@ struct TuningDragField(TuningId);
 
 #[derive(Component)]
 struct TuningValueInput(TuningId);
+
+#[derive(Component)]
+struct HitboxToggleButton;
+
+#[derive(Component)]
+struct HitboxToggleLabel;
 
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Component)]
@@ -203,25 +221,74 @@ fn spawn_tuning_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                     });
             }
         });
+
+    commands
+        .spawn((
+            DebugControlsPanel,
+            GlobalZIndex(100),
+            Node {
+                position_type: PositionType::Absolute,
+                right: Val::Px(6.0),
+                top: Val::Px(6.0),
+                width: Val::Px(132.0),
+                flex_direction: FlexDirection::Column,
+                row_gap: Val::Px(3.0),
+                display: Display::None,
+                ..default()
+            },
+        ))
+        .with_children(|panel| {
+            panel.spawn((
+                Text::new("Debug"),
+                TextFont::from_font_size(14.0),
+                TextColor(Color::WHITE),
+            ));
+            panel.spawn((
+                Button,
+                Hovered::default(),
+                HitboxToggleButton,
+                Node {
+                    width: Val::Percent(100.0),
+                    height: Val::Px(24.0),
+                    justify_content: JustifyContent::Center,
+                    align_items: AlignItems::Center,
+                    ..default()
+                },
+                BackgroundColor(Color::srgb(0.16, 0.32, 0.22)),
+                children![(
+                    Text::new("Hitboxes: Off"),
+                    HitboxToggleLabel,
+                    TextFont::from_font_size(11.0),
+                    TextColor(Color::WHITE),
+                )],
+            ));
+        });
 }
 
 fn sync_panel_visibility(
     debug_ui: Res<DebugUi>,
-    mut panels: Query<&mut Node, With<TuningPanel>>,
+    mut tuning_panels: Query<&mut Node, With<TuningPanel>>,
+    mut debug_panels: Query<&mut Node, With<DebugControlsPanel>>,
     mut input_focus: ResMut<InputFocus>,
 ) {
-    let display = if debug_ui.enabled {
+    let display = if debug_ui.panel_open {
         Display::Flex
     } else {
         Display::None
     };
 
-    for mut node in &mut panels {
+    for mut node in &mut tuning_panels {
         if node.display != display {
             node.display = display;
             if display == Display::None {
                 input_focus.clear();
             }
+        }
+    }
+
+    for mut node in &mut debug_panels {
+        if node.display != display {
+            node.display = display;
         }
     }
 }
@@ -276,7 +343,7 @@ fn drag_values(
     mut drag: ResMut<DragState>,
     mut tuning: ResMut<TuningValues>,
 ) {
-    if !debug_ui.enabled {
+    if !debug_ui.panel_open {
         drag.active = None;
         drag.previous_cursor = None;
         return;
@@ -312,6 +379,39 @@ fn drag_values(
     if mouse.just_released(MouseButton::Left) {
         drag.active = None;
         drag.previous_cursor = None;
+    }
+}
+
+fn update_hitbox_toggle(
+    debug_ui: Res<DebugUi>,
+    mut labels: Query<&mut Text, With<HitboxToggleLabel>>,
+    mut buttons: Query<&mut BackgroundColor, With<HitboxToggleButton>>,
+) {
+    let (label, color) = if debug_ui.hitboxes_enabled {
+        ("Hitboxes: On", Color::srgb(0.16, 0.42, 0.22))
+    } else {
+        ("Hitboxes: Off", Color::srgb(0.2, 0.2, 0.24))
+    };
+
+    for mut text in &mut labels {
+        if text.0 != label {
+            text.0 = label.to_owned();
+        }
+    }
+    for mut background in &mut buttons {
+        if background.0 != color {
+            background.0 = color;
+        }
+    }
+}
+
+fn toggle_hitboxes_on_activate(
+    activate: On<Activate>,
+    buttons: Query<(), With<HitboxToggleButton>>,
+    mut debug_ui: ResMut<DebugUi>,
+) {
+    if buttons.get(activate.entity).is_ok() {
+        debug_ui.hitboxes_enabled = !debug_ui.hitboxes_enabled;
     }
 }
 
