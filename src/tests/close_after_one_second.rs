@@ -11,7 +11,7 @@ struct CloseTimer(Timer);
 
 impl Default for CloseTimer {
     fn default() -> Self {
-        Self(Timer::from_seconds(1.0, TimerMode::Once))
+        Self(Timer::from_seconds(5.0, TimerMode::Once))
     }
 }
 

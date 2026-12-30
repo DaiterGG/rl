@@ -7,7 +7,7 @@ mod bullet;
 mod bullet_registry;
 mod camera;
 mod collision;
-mod debug_ui;
+mod debug;
 mod enemy;
 mod game_state;
 mod gun;
@@ -21,15 +21,14 @@ mod movement;
 mod player;
 mod player_inventory;
 mod tuning;
-mod tuning_ui;
 mod velocity;
 
 #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
-mod test;
+mod tests;
 
 fn main() {
     #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
-    let int_test_name = match test::requested_test() {
+    let int_test_name = match tests::requested_test() {
         Ok(test_name) => test_name,
         Err(error) => {
             eprintln!("{error}");
@@ -39,9 +38,9 @@ fn main() {
 
     let mut app = App::new();
     app.insert_resource(ClearColor(Color::BLACK))
-        .init_resource::<debug_ui::DebugUi>()
+        .init_resource::<debug::DebugUi>()
         .init_resource::<tuning::TuningValues>()
-        .add_plugins(tuning_ui::TuningUiPlugin)
+        .add_plugins(debug::TuningUiPlugin)
         .add_plugins(DefaultPlugins.set(WindowPlugin {
             primary_window: Some(Window {
                 title: "rougelike".into(),
@@ -71,7 +70,7 @@ fn main() {
                 collision::resolve_entity_pushes,
                 velocity::integrate,
                 camera::follow_player,
-                debug_ui::draw_hitboxes,
+                debug::draw_hitboxes,
             )
                 .chain()
                 .run_if(in_state(game_state::GameState::GameCombat)),
@@ -79,7 +78,7 @@ fn main() {
 
     #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
     if let Some(test_name) = int_test_name {
-        if let Err(error) = test::install(&mut app, &test_name) {
+        if let Err(error) = tests::install(&mut app, &test_name) {
             eprintln!("{error}");
             std::process::exit(2);
         }

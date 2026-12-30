@@ -13,7 +13,7 @@ use bevy::{
 };
 
 use crate::{
-    debug_ui::DebugUi,
+    debug::DebugUi,
     player::Player,
     tuning::{TuningId, TuningValues},
     velocity::Velocity,

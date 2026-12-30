@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 use bevy::prelude::*;
 
-use crate::{debug_ui::DebugUi, map::Map};
+use crate::{debug::DebugUi, map::Map};
 
 #[derive(Clone, Copy, Debug, Hash, PartialEq, Eq)]
 pub enum InputAction {
