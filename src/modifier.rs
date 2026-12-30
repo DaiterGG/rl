@@ -8,9 +8,8 @@ pub struct Modifier {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModifierKind {
-    BaseDamage,
-    BaseVelocity,
-    HitboxSize,
+    Modifier1,
+    Modifier2,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
