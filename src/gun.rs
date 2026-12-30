@@ -6,6 +6,7 @@ use crate::{
     gun_registry,
     input_events::{InputAction, InputState, MouseWorldPosition},
     inventory::{Inventory, Item},
+    modifier::{Modifier, ModifierState},
     player::Player,
     player_inventory::PlayerInventory,
 };
@@ -48,27 +49,50 @@ impl Gun {
         target: Vec2,
         inventory: &Inventory,
         bullets: &Query<&InventoryBullet>,
+        modifiers: &Query<&Modifier>,
     ) {
         let direction = (target - position).normalize_or_zero();
         if self.shot_delay > 0.0 || direction == Vec2::ZERO {
             return;
         }
 
-        let Some(&bullet_entity) = inventory.items().get(self.next_slot) else {
+        let item_count = inventory.items().len();
+        if item_count == 0 {
             return;
-        };
-        let bullet = bullets
-            .get(bullet_entity)
-            .expect("A gun inventory item should be an InventoryBullet");
-        let bullet_stats = bullet.stats;
-        bullet::spawn(
-            commands,
-            *bullet,
-            position,
-            direction * bullet_stats.base_velocity.length(),
-        );
-        self.next_slot = (self.next_slot + 1) % inventory.items().len();
-        self.shot_delay = SHOT_DELAY_SECONDS;
+        }
+
+        let mut fire = 1;
+        let mut modifier_state = ModifierState::default();
+
+        for _ in 0..item_count {
+            if fire == 0 {
+                break;
+            }
+
+            let Some(&item_entity) = inventory.items().get(self.next_slot) else {
+                break;
+            };
+            self.next_slot = (self.next_slot + 1) % item_count;
+            fire -= 1;
+
+            if let Ok(bullet) = bullets.get(item_entity) {
+                let mut bullet = *bullet;
+                bullet.stats = bullet.stats + modifier_state;
+                bullet::spawn(
+                    commands,
+                    bullet,
+                    position,
+                    direction * bullet.stats.base_velocity.length(),
+                );
+                self.shot_delay = SHOT_DELAY_SECONDS;
+            } else {
+                let modifier = modifiers
+                    .get(item_entity)
+                    .expect("A gun inventory item should be an InventoryBullet or Modifier");
+                modifier_state = modifier_state + modifier.state;
+                fire += 1;
+            }
+        }
     }
 }
 
@@ -79,6 +103,7 @@ pub fn update(
     inventories: Query<&PlayerInventory, With<Player>>,
     mut guns: Query<(&mut Gun, &Inventory, &GlobalTransform)>,
     bullets: Query<&InventoryBullet>,
+    modifiers: Query<&Modifier>,
     mut commands: Commands,
 ) {
     let delta_seconds = time.delta_secs();
@@ -101,6 +126,7 @@ pub fn update(
                 target,
                 inventory,
                 &bullets,
+                &modifiers,
             );
         }
     }
@@ -172,10 +198,18 @@ mod tests {
         mut commands: Commands,
         mut guns: Query<(&mut Gun, &Inventory)>,
         bullets: Query<&InventoryBullet>,
+        modifiers: Query<&Modifier>,
     ) {
         let (mut gun, inventory) = guns.single_mut().unwrap();
         gun.shot_delay = 0.0;
-        gun.shoot(&mut commands, Vec2::ZERO, Vec2::X, inventory, &bullets);
+        gun.shoot(
+            &mut commands,
+            Vec2::ZERO,
+            Vec2::X,
+            inventory,
+            &bullets,
+            &modifiers,
+        );
     }
 
     #[test]
