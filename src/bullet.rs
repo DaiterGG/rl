@@ -1,16 +1,17 @@
 use bevy::prelude::*;
 
 use crate::{
-    bullet_registry::{self, BulletKind, BulletStats},
+    bullet_registry::{self, BulletKind},
     collision::CollisionType,
     hitbox::{CollisionShape, Hitbox},
+    modifier::ModifierState,
     velocity::Velocity,
 };
 
 #[derive(Component, Clone, Copy)]
 pub struct InventoryBullet {
     pub kind: BulletKind,
-    pub stats: BulletStats,
+    pub stats: ModifierState,
 }
 
 impl InventoryBullet {
