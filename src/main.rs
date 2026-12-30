@@ -24,9 +24,21 @@ mod tuning;
 mod tuning_ui;
 mod velocity;
 
+#[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
+mod int_test;
+
 fn main() {
-    App::new()
-        .insert_resource(ClearColor(Color::BLACK))
+    #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
+    let int_test_name = match int_test::requested_test() {
+        Ok(test_name) => test_name,
+        Err(error) => {
+            eprintln!("{error}");
+            std::process::exit(2);
+        }
+    };
+
+    let mut app = App::new();
+    app.insert_resource(ClearColor(Color::BLACK))
         .init_resource::<debug_ui::DebugUi>()
         .init_resource::<tuning::TuningValues>()
         .add_plugins(tuning_ui::TuningUiPlugin)
@@ -63,8 +75,17 @@ fn main() {
             )
                 .chain()
                 .run_if(in_state(game_state::GameState::GameCombat)),
-        )
-        .run();
+        );
+
+    #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
+    if let Some(test_name) = int_test_name {
+        if let Err(error) = int_test::install(&mut app, &test_name) {
+            eprintln!("{error}");
+            std::process::exit(2);
+        }
+    }
+
+    app.run();
 }
 
 fn init_game_world(mut commands: Commands, tuning: Res<tuning::TuningValues>) {

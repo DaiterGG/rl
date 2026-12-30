@@ -11,6 +11,19 @@ cargo build
 cargo run
 ```
 
+## Run an integration scenario
+
+Integration scenarios are available in debug desktop builds by passing
+`--int-test <test_name>` to the game executable. Each scenario registers its
+own systems. For example, to close the game one second after startup:
+
+```powershell
+cargo run -- --int-test close-after-one-second
+```
+
+Without `--int-test`, integration scenario systems are not registered. The
+integration scenario code is excluded from release and WebAssembly builds.
+
 ## Run in a browser
 
 Install Trunk once:
