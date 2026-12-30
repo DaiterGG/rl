@@ -2,6 +2,7 @@ use bevy::prelude::*;
 
 use crate::{
     bullet::{self, InventoryBullet},
+    debug_ui::DebugUi,
     gun_registry,
     input_events::{InputAction, InputState, MouseWorldPosition},
     inventory::Item,
@@ -47,6 +48,7 @@ impl Gun {
 
 pub fn update(
     time: Res<Time>,
+    debug_ui: Res<DebugUi>,
     input_state: Res<InputState>,
     mouse_world_position: Res<MouseWorldPosition>,
     inventories: Query<&PlayerInventory, With<Player>>,
@@ -64,7 +66,8 @@ pub fn update(
             .expect("An occupied inventory slot should reference a Gun");
 
         gun.shot_delay = (gun.shot_delay - delta_seconds).max(0.0);
-        if input_state.is_pressed(InputAction::Attack)
+        if !debug_ui.enabled
+            && input_state.is_pressed(InputAction::Attack)
             && let Some(target) = mouse_world_position.0
         {
             gun.shoot(

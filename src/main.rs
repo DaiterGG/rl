@@ -21,6 +21,7 @@ mod movement;
 mod player;
 mod player_inventory;
 mod tuning;
+mod tuning_ui;
 mod velocity;
 
 fn main() {
@@ -28,6 +29,7 @@ fn main() {
         .insert_resource(ClearColor(Color::BLACK))
         .init_resource::<debug_ui::DebugUi>()
         .init_resource::<tuning::TuningValues>()
+        .add_plugins(tuning_ui::TuningUiPlugin)
         .add_plugins(DefaultPlugins.set(WindowPlugin {
             primary_window: Some(Window {
                 title: "rougelike".into(),
