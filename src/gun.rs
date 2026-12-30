@@ -63,16 +63,14 @@ impl Gun {
 
         let mut fire = 1;
         let mut modifier_state = ModifierState::default();
+        let mut inventory_position = 0;
 
-        for _ in 0..item_count {
-            if fire == 0 {
-                break;
-            }
-
+        while fire > 0 && inventory_position < item_count {
             let Some(item_slot) = inventory.items().get(self.next_slot).copied() else {
                 break;
             };
             self.next_slot = (self.next_slot + 1) % item_count;
+            inventory_position += 1;
             let Some(item_entity) = item_slot else {
                 continue;
             };
