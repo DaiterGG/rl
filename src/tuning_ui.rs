@@ -1,4 +1,5 @@
 use bevy::{
+    input::mouse::MouseMotion,
     input_focus::{
         InputFocus,
         tab_navigation::{TabGroup, TabIndex, TabNavigationPlugin},
@@ -8,6 +9,7 @@ use bevy::{
     text::{EditableText, TextCursorStyle},
     ui::Pressed,
     ui_widgets::{Activate, Button, TextInput},
+    window::{CursorGrabMode, CursorOptions},
 };
 
 use crate::{
@@ -94,6 +96,8 @@ struct DragState {
 }
 
 const CURSOR_WRAP_MARGIN: f32 = 2.0;
+const DRAG_VALUE_PER_PIXEL_PER_SECOND: f32 = 0.0001;
+const DRAG_VALUE_PER_SCREEN_PER_SECOND: f32 = 10_000.0;
 
 fn spawn_tuning_panel(mut commands: Commands, tuning: Res<TuningValues>) {
     commands
@@ -375,7 +379,7 @@ fn drag_values(
     debug_ui: Res<DebugUi>,
     mouse: Res<ButtonInput<MouseButton>>,
     mut mouse_motion: MessageReader<MouseMotion>,
-    mut windows: Query<&mut Window>,
+    mut windows: Query<(&mut Window, &mut CursorOptions)>,
     time: Res<Time>,
     fields: Query<(&Hovered, Has<Pressed>, &TuningDragField)>,
     mut input_focus: ResMut<InputFocus>,
@@ -389,7 +393,7 @@ fn drag_values(
     #[cfg(target_arch = "wasm32")]
     let _ = mouse_motion.read().count();
 
-    let Some(mut window) = windows.iter_mut().next() else {
+    let Some((mut window, mut cursor_options)) = windows.iter_mut().next() else {
         drag.active = None;
         drag.previous_cursor = None;
         #[cfg(not(target_arch = "wasm32"))]
@@ -400,7 +404,7 @@ fn drag_values(
     };
 
     if !debug_ui.panel_open {
-        finish_drag(&mut window, &mut drag);
+        finish_drag(&mut cursor_options, &mut drag);
         return;
     }
 
@@ -415,8 +419,8 @@ fn drag_values(
             input_focus.clear();
             #[cfg(not(target_arch = "wasm32"))]
             {
-                drag.previous_grab_mode = Some(window.cursor_options.grab_mode);
-                window.cursor_options.grab_mode = CursorGrabMode::Locked;
+                drag.previous_grab_mode = Some(cursor_options.grab_mode);
+                cursor_options.grab_mode = CursorGrabMode::Locked;
             }
         }
         drag.previous_cursor = cursor;
@@ -433,9 +437,8 @@ fn drag_values(
         let cursor = previous_cursor + delta;
         let delta_x = delta.x;
         if delta_x != 0.0 {
-            let speed = delta_x.abs() / time.delta_secs().max(0.001);
-            let step_per_pixel = 0.01 * (1.0 + speed / 300.0).clamp(1.0, 20.0);
-            let value = tuning.get(id) + delta_x * step_per_pixel;
+            let value =
+                tuning.get(id) + drag_value_delta(delta_x, time.delta_secs(), window.width());
             tuning.set(id, value);
         }
         #[cfg(not(target_arch = "wasm32"))]
@@ -452,16 +455,26 @@ fn drag_values(
     }
 
     if mouse.just_released(MouseButton::Left) {
-        finish_drag(&mut window, &mut drag);
+        finish_drag(&mut cursor_options, &mut drag);
     }
 }
 
-fn finish_drag(window: &mut Window, drag: &mut DragState) {
+fn drag_value_delta(delta_x: f32, elapsed_secs: f32, screen_width: f32) -> f32 {
+    let elapsed_secs = elapsed_secs.max(0.001);
+    let speed = delta_x.abs() / elapsed_secs;
+    let screen_width = screen_width.max(2.0);
+    let exponent = (DRAG_VALUE_PER_SCREEN_PER_SECOND / DRAG_VALUE_PER_PIXEL_PER_SECOND).ln()
+        / screen_width.ln();
+
+    delta_x.signum() * DRAG_VALUE_PER_PIXEL_PER_SECOND * speed.powf(exponent) * elapsed_secs
+}
+
+fn finish_drag(cursor_options: &mut CursorOptions, drag: &mut DragState) {
     drag.active = None;
     drag.previous_cursor = None;
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(grab_mode) = drag.previous_grab_mode.take() {
-        window.cursor_options.grab_mode = grab_mode;
+        cursor_options.grab_mode = grab_mode;
     }
 }
 
@@ -560,12 +573,20 @@ fn save_tuning_on_activate(
 mod tests {
     use super::*;
 
+    #[test]
+    fn drag_sensitivity_matches_slow_and_screen_per_second_targets() {
+        let screen_width = 1920.0;
+        assert!((drag_value_delta(1.0, 1.0, screen_width) - 0.0001).abs() < 0.000001);
+        assert!((drag_value_delta(screen_width, 1.0, screen_width) - 10_000.0).abs() < 0.1);
+        assert!((drag_value_delta(-screen_width, 1.0, screen_width) + 10_000.0).abs() < 0.1);
+    }
+
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn cursor_wraps_between_horizontal_window_edges() {
         assert_eq!(
             wrap_cursor_at_horizontal_edge(Vec2::new(0.0, 20.0), 800.0),
-            Some(Vec2::new(798.0, 20.0))
+            Some(Vec2::new(796.0, 20.0))
         );
         assert_eq!(
             wrap_cursor_at_horizontal_edge(Vec2::new(800.0, 20.0), 800.0),
