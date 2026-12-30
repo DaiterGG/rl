@@ -1,9 +1,12 @@
 use bevy::prelude::*;
 
 use crate::input_events::{InputAction, InputState};
-use crate::{enemy::Enemy, player::Player, velocity::Velocity};
-
-const PLAYER_SPEED: f32 = 10.0;
+use crate::{
+    enemy::Enemy,
+    player::Player,
+    tuning::{TuningId, TuningValues},
+    velocity::Velocity,
+};
 
 pub fn reset_character_velocity(
     mut characters: Query<&mut Velocity, Or<(With<Player>, With<Enemy>)>>,
@@ -15,6 +18,7 @@ pub fn reset_character_velocity(
 
 pub fn apply_player_input(
     input_state: Res<InputState>,
+    tuning: Res<TuningValues>,
     mut players: Query<&mut Velocity, With<Player>>,
 ) {
     let mut direction = Vec2::ZERO;
@@ -30,7 +34,7 @@ pub fn apply_player_input(
     if input_state.is_pressed(InputAction::MoveRight) {
         direction.x += 1.0;
     }
-    let velocity = direction.normalize_or_zero() * PLAYER_SPEED;
+    let velocity = direction.normalize_or_zero() * tuning.get(TuningId::PlayerSpeed);
 
     for mut player_velocity in &mut players {
         player_velocity.0 = velocity;

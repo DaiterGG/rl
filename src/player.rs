@@ -12,11 +12,11 @@ use crate::{
 #[derive(Component)]
 pub struct Player;
 
-pub fn init(commands: &mut Commands, position: Vec2) {
+pub fn init(commands: &mut Commands, position: Vec2, health: f32) {
     let player = commands
         .spawn((
             Player,
-            Hp(1.0),
+            Hp(health),
             Velocity(Vec2::ZERO),
             Hitbox {
                 kind: CollisionType::Player,

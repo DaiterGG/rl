@@ -120,13 +120,13 @@ impl Default for Spawner {
     }
 }
 
-pub fn init(commands: &mut Commands) {
+pub fn init(commands: &mut Commands, player_health: f32) {
     commands.spawn(Spawner::default());
     let mut map = Map::new();
     map.generate_walls(commands);
     commands.spawn(map);
     spawn_debug_checkerboard(commands);
-    crate::player::init(commands, Vec2::new(0.0, 0.0));
+    crate::player::init(commands, Vec2::new(0.0, 0.0), player_health);
 }
 
 fn spawn_debug_checkerboard(commands: &mut Commands) {

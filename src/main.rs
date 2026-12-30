@@ -20,12 +20,14 @@ mod map;
 mod movement;
 mod player;
 mod player_inventory;
+mod tuning;
 mod velocity;
 
 fn main() {
     App::new()
         .insert_resource(ClearColor(Color::BLACK))
         .init_resource::<debug_ui::DebugUi>()
+        .init_resource::<tuning::TuningValues>()
         .add_plugins(DefaultPlugins.set(WindowPlugin {
             primary_window: Some(Window {
                 title: "rougelike".into(),
@@ -63,8 +65,8 @@ fn main() {
         .run();
 }
 
-fn init_game_world(mut commands: Commands) {
-    map::init(&mut commands);
+fn init_game_world(mut commands: Commands, tuning: Res<tuning::TuningValues>) {
+    map::init(&mut commands, tuning.get(tuning::TuningId::PlayerHealth));
 }
 
 fn spawn_menu(mut commands: Commands) {
