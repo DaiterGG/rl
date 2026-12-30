@@ -51,7 +51,7 @@ struct TuningEntry {
 struct TuningDragField(TuningId);
 
 #[derive(Component)]
-struct TuningValueLabel(TuningId);
+struct TuningValueInput(TuningId);
 
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Component)]
@@ -70,52 +70,53 @@ fn spawn_tuning_panel(mut commands: Commands, tuning: Res<TuningValues>) {
             GlobalZIndex(100),
             Node {
                 position_type: PositionType::Absolute,
-                left: Val::Px(12.0),
-                top: Val::Px(12.0),
-                width: Val::Px(350.0),
-                height: Val::Percent(96.0),
+                left: Val::Px(6.0),
+                top: Val::Px(6.0),
+                width: Val::Px(300.0),
                 flex_direction: FlexDirection::Column,
-                row_gap: Val::Px(10.0),
-                padding: UiRect::all(Val::Px(14.0)),
-                overflow: Overflow::scroll_y(),
+                row_gap: Val::Px(3.0),
                 display: Display::None,
                 ..default()
             },
-            BackgroundColor(Color::srgba(0.04, 0.05, 0.08, 0.96)),
         ))
         .with_children(|panel| {
             panel.spawn((
-                Text::new("Runtime tuning"),
-                TextFont::from_font_size(22.0),
-                TextColor(Color::WHITE),
-            ));
-
-            panel.spawn((
-                Text::new("Search values"),
+                Text::new("Tune"),
                 TextFont::from_font_size(14.0),
-                TextColor(Color::srgb(0.75, 0.78, 0.84)),
-            ));
-            panel.spawn((
-                SearchInput,
-                TextInput,
-                EditableText::new(""),
-                TextCursorStyle::default(),
-                TextFont::from_font_size(16.0),
                 TextColor(Color::WHITE),
-                Node {
-                    width: Val::Percent(100.0),
-                    min_height: Val::Px(38.0),
-                    padding: UiRect::axes(Val::Px(8.0), Val::Px(6.0)),
-                    ..default()
-                },
-                BackgroundColor(Color::srgb(0.12, 0.14, 0.19)),
             ));
 
-            panel.spawn((
-                Text::new("Drag a value field; faster drags make larger steps."),
-                TextFont::from_font_size(13.0),
-                TextColor(Color::srgb(0.75, 0.78, 0.84)),
-            ));
+            panel
+                .spawn(Node {
+                    width: Val::Percent(100.0),
+                    height: Val::Px(24.0),
+                    flex_direction: FlexDirection::Row,
+                    align_items: AlignItems::Center,
+                    column_gap: Val::Px(4.0),
+                    ..default()
+                })
+                .with_children(|search_row| {
+                    search_row.spawn((
+                        Text::new("Find"),
+                        TextFont::from_font_size(11.0),
+                        TextColor(Color::srgb(0.75, 0.78, 0.84)),
+                    ));
+                    search_row.spawn((
+                        SearchInput,
+                        TextInput,
+                        EditableText::new(""),
+                        TextCursorStyle::default(),
+                        TextFont::from_font_size(12.0),
+                        TextColor(Color::WHITE),
+                        Node {
+                            flex_grow: 1.0,
+                            height: Val::Px(22.0),
+                            padding: UiRect::horizontal(Val::Px(4.0)),
+                            ..default()
+                        },
+                        BackgroundColor(Color::srgba(0.12, 0.14, 0.19, 0.8)),
+                    ));
+                });
 
             for (id, label, key) in TUNING_ENTRIES {
                 panel
@@ -123,22 +124,41 @@ fn spawn_tuning_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                         TuningEntry { label, key },
                         Node {
                             width: Val::Percent(100.0),
-                            min_height: Val::Px(48.0),
+                            height: Val::Px(27.0),
                             flex_direction: FlexDirection::Row,
                             align_items: AlignItems::Center,
-                            column_gap: Val::Px(8.0),
+                            column_gap: Val::Px(4.0),
+                            padding: UiRect::horizontal(Val::Px(4.0)),
                             ..default()
                         },
+                        BackgroundColor(Color::srgba(0.08, 0.09, 0.12, 0.78)),
                     ))
                     .with_children(|row| {
                         row.spawn((
                             Text::new(label),
-                            TextFont::from_font_size(15.0),
+                            TextFont::from_font_size(11.0),
                             TextColor(Color::WHITE),
                             Node {
                                 flex_grow: 1.0,
+                                min_width: Val::Px(0.0),
                                 ..default()
                             },
+                        ));
+
+                        row.spawn((
+                            TuningValueInput(id),
+                            TextInput,
+                            EditableText::new(tuning.get(id).to_string()),
+                            TextCursorStyle::default(),
+                            TextFont::from_font_size(11.0),
+                            TextColor(Color::WHITE),
+                            Node {
+                                width: Val::Px(68.0),
+                                height: Val::Px(22.0),
+                                padding: UiRect::horizontal(Val::Px(3.0)),
+                                ..default()
+                            },
+                            BackgroundColor(Color::srgba(0.12, 0.14, 0.19, 0.8)),
                         ));
 
                         row.spawn((
@@ -146,18 +166,16 @@ fn spawn_tuning_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                             Hovered::default(),
                             TuningDragField(id),
                             Node {
-                                width: Val::Px(108.0),
-                                min_height: Val::Px(34.0),
+                                width: Val::Px(22.0),
+                                height: Val::Px(22.0),
                                 justify_content: JustifyContent::Center,
                                 align_items: AlignItems::Center,
-                                padding: UiRect::horizontal(Val::Px(6.0)),
                                 ..default()
                             },
-                            BackgroundColor(Color::srgb(0.12, 0.14, 0.19)),
+                            BackgroundColor(Color::srgba(0.2, 0.22, 0.28, 0.9)),
                             children![(
-                                Text::new(tuning.get(id).to_string()),
-                                TuningValueLabel(id),
-                                TextFont::from_font_size(15.0),
+                                Text::new("<>"),
+                                TextFont::from_font_size(10.0),
                                 TextColor(Color::WHITE),
                             )],
                         ));
@@ -168,17 +186,17 @@ fn spawn_tuning_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                             Hovered::default(),
                             SaveTuningButton,
                             Node {
-                                min_width: Val::Px(54.0),
-                                min_height: Val::Px(34.0),
+                                min_width: Val::Px(30.0),
+                                height: Val::Px(22.0),
                                 justify_content: JustifyContent::Center,
                                 align_items: AlignItems::Center,
-                                padding: UiRect::horizontal(Val::Px(6.0)),
+                                padding: UiRect::horizontal(Val::Px(2.0)),
                                 ..default()
                             },
                             BackgroundColor(Color::srgb(0.16, 0.32, 0.22)),
                             children![(
                                 Text::new("Save"),
-                                TextFont::from_font_size(14.0),
+                                TextFont::from_font_size(9.0),
                                 TextColor(Color::WHITE),
                             )],
                         ));
@@ -210,9 +228,10 @@ fn sync_panel_visibility(
 
 fn update_entries(
     search_inputs: Query<&EditableText, With<SearchInput>>,
-    tuning: Res<TuningValues>,
+    input_focus: Res<InputFocus>,
+    mut tuning: ResMut<TuningValues>,
     mut entries: Query<(&TuningEntry, &mut Node)>,
-    mut value_labels: Query<(&TuningValueLabel, &mut Text)>,
+    mut value_inputs: Query<(Entity, &TuningValueInput, &mut EditableText)>,
 ) {
     let search = search_inputs
         .single()
@@ -231,10 +250,18 @@ fn update_entries(
         };
     }
 
-    for (label, mut text) in &mut value_labels {
-        let value = tuning.get(label.0).to_string();
-        if text.0 != value {
-            text.0 = value;
+    for (entity, input, mut editable_text) in &mut value_inputs {
+        if input_focus.get() == Some(entity) {
+            if let Ok(value) = editable_text.value().to_string().parse::<f32>()
+                && value.is_finite()
+            {
+                tuning.set(input.0, value);
+            }
+        } else {
+            let value = tuning.get(input.0).to_string();
+            if editable_text.value().to_string() != value {
+                editable_text.editor.set_text(&value);
+            }
         }
     }
 }
@@ -245,6 +272,7 @@ fn drag_values(
     windows: Query<&Window>,
     time: Res<Time>,
     fields: Query<(&Hovered, Has<Pressed>, &TuningDragField)>,
+    mut input_focus: ResMut<InputFocus>,
     mut drag: ResMut<DragState>,
     mut tuning: ResMut<TuningValues>,
 ) {
@@ -261,6 +289,9 @@ fn drag_values(
             .iter()
             .find(|(hovered, pressed, _)| hovered.get() || *pressed)
             .map(|(_, _, field)| field.0);
+        if drag.active.is_some() {
+            input_focus.clear();
+        }
         drag.previous_cursor = cursor;
     }
 
