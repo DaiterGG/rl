@@ -1,3 +1,6 @@
 /target
 /dist
 tuning-pending.json
+
+# AI Prompt History Logger
+.ai/history.json
