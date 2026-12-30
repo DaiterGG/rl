@@ -1,10 +1,15 @@
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 
-foreach ($tool in @('cargo', 'rustup', 'trunk')) {
+foreach ($tool in @('cargo', 'rustup', 'trunk', 'python')) {
     if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
         throw "Required command '$tool' was not found. Install Rust and Trunk first."
     }
+}
+
+& python (Join-Path $PSScriptRoot 'scripts/apply_tuning_defaults.py')
+if ($LASTEXITCODE -ne 0) {
+    throw 'Failed to apply pending tuning values.'
 }
 
 $wasmTarget = 'wasm32-unknown-unknown'

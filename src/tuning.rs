@@ -99,9 +99,12 @@ mod tests {
     fn defaults_match_current_gameplay_values() {
         let tuning = TuningValues::default();
 
-        assert_eq!(tuning.get(TuningId::PlayerSpeed), 10.0);
-        assert_eq!(tuning.get(TuningId::PlayerHealth), 1.0);
-        assert_eq!(tuning.get(TuningId::CameraViewportWidth), 30.0);
+        assert_eq!(tuning.get(TuningId::PlayerSpeed), PLAYER_SPEED_DEFAULT);
+        assert_eq!(tuning.get(TuningId::PlayerHealth), PLAYER_HEALTH_DEFAULT);
+        assert_eq!(
+            tuning.get(TuningId::CameraViewportWidth),
+            CAMERA_VIEWPORT_WIDTH_DEFAULT
+        );
     }
 
     #[test]
@@ -110,8 +113,11 @@ mod tests {
         tuning.set(TuningId::PlayerSpeed, 14.0);
 
         assert_eq!(tuning.get(TuningId::PlayerSpeed), 14.0);
-        assert_eq!(tuning.get(TuningId::PlayerHealth), 1.0);
-        assert_eq!(tuning.get(TuningId::CameraViewportWidth), 30.0);
+        assert_eq!(tuning.get(TuningId::PlayerHealth), PLAYER_HEALTH_DEFAULT);
+        assert_eq!(
+            tuning.get(TuningId::CameraViewportWidth),
+            CAMERA_VIEWPORT_WIDTH_DEFAULT
+        );
     }
 
     #[cfg(not(target_arch = "wasm32"))]
