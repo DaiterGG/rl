@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 
-mod close_after_one_second;
+use super::close_after_one_second;
 
 const AVAILABLE_TESTS: &[&str] = &["close-after-one-second"];
 
