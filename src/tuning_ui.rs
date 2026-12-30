@@ -89,7 +89,11 @@ struct SaveTuningButton;
 struct DragState {
     active: Option<TuningId>,
     previous_cursor: Option<Vec2>,
+    #[cfg(not(target_arch = "wasm32"))]
+    previous_grab_mode: Option<CursorGrabMode>,
 }
+
+const CURSOR_WRAP_MARGIN: f32 = 2.0;
 
 fn spawn_tuning_panel(mut commands: Commands, tuning: Res<TuningValues>) {
     commands
@@ -370,20 +374,37 @@ fn update_entries(
 fn drag_values(
     debug_ui: Res<DebugUi>,
     mouse: Res<ButtonInput<MouseButton>>,
-    windows: Query<&Window>,
+    mut mouse_motion: MessageReader<MouseMotion>,
+    mut windows: Query<&mut Window>,
     time: Res<Time>,
     fields: Query<(&Hovered, Has<Pressed>, &TuningDragField)>,
     mut input_focus: ResMut<InputFocus>,
     mut drag: ResMut<DragState>,
     mut tuning: ResMut<TuningValues>,
 ) {
-    if !debug_ui.panel_open {
+    #[cfg(not(target_arch = "wasm32"))]
+    let motion_delta = mouse_motion
+        .read()
+        .fold(Vec2::ZERO, |delta, motion| delta + motion.delta);
+    #[cfg(target_arch = "wasm32")]
+    let _ = mouse_motion.read().count();
+
+    let Some(mut window) = windows.iter_mut().next() else {
         drag.active = None;
         drag.previous_cursor = None;
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            drag.previous_grab_mode = None;
+        }
+        return;
+    };
+
+    if !debug_ui.panel_open {
+        finish_drag(&mut window, &mut drag);
         return;
     }
 
-    let cursor = windows.iter().next().and_then(Window::cursor_position);
+    let cursor = window.cursor_position();
 
     if mouse.just_pressed(MouseButton::Left) {
         drag.active = fields
@@ -392,27 +413,72 @@ fn drag_values(
             .map(|(_, _, field)| field.0);
         if drag.active.is_some() {
             input_focus.clear();
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                drag.previous_grab_mode = Some(window.cursor_options.grab_mode);
+                window.cursor_options.grab_mode = CursorGrabMode::Locked;
+            }
         }
         drag.previous_cursor = cursor;
     }
 
     if mouse.pressed(MouseButton::Left)
-        && let (Some(id), Some(cursor), Some(previous_cursor)) =
-            (drag.active, cursor, drag.previous_cursor)
+        && !mouse.just_pressed(MouseButton::Left)
+        && let (Some(id), Some(previous_cursor)) = (drag.active, drag.previous_cursor)
     {
-        let delta_x = cursor.x - previous_cursor.x;
+        #[cfg(not(target_arch = "wasm32"))]
+        let delta = motion_delta / window.scale_factor();
+        #[cfg(target_arch = "wasm32")]
+        let delta = cursor.map_or(Vec2::ZERO, |cursor| cursor - previous_cursor);
+        let cursor = previous_cursor + delta;
+        let delta_x = delta.x;
         if delta_x != 0.0 {
             let speed = delta_x.abs() / time.delta_secs().max(0.001);
             let step_per_pixel = 0.01 * (1.0 + speed / 300.0).clamp(1.0, 20.0);
             let value = tuning.get(id) + delta_x * step_per_pixel;
             tuning.set(id, value);
         }
-        drag.previous_cursor = Some(cursor);
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(wrapped_cursor) = wrap_cursor_at_horizontal_edge(cursor, window.width()) {
+            window.set_cursor_position(Some(wrapped_cursor));
+            drag.previous_cursor = Some(wrapped_cursor);
+        } else {
+            drag.previous_cursor = Some(cursor);
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            drag.previous_cursor = Some(cursor);
+        }
     }
 
     if mouse.just_released(MouseButton::Left) {
-        drag.active = None;
-        drag.previous_cursor = None;
+        finish_drag(&mut window, &mut drag);
+    }
+}
+
+fn finish_drag(window: &mut Window, drag: &mut DragState) {
+    drag.active = None;
+    drag.previous_cursor = None;
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(grab_mode) = drag.previous_grab_mode.take() {
+        window.cursor_options.grab_mode = grab_mode;
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn wrap_cursor_at_horizontal_edge(cursor: Vec2, window_width: f32) -> Option<Vec2> {
+    let wrap_span = window_width - CURSOR_WRAP_MARGIN * 2.0;
+    if wrap_span <= 0.0 {
+        return None;
+    }
+
+    if cursor.x <= CURSOR_WRAP_MARGIN || cursor.x >= window_width - CURSOR_WRAP_MARGIN {
+        Some(Vec2::new(
+            CURSOR_WRAP_MARGIN + (cursor.x - CURSOR_WRAP_MARGIN).rem_euclid(wrap_span),
+            cursor.y,
+        ))
+    } else {
+        None
     }
 }
 
@@ -494,6 +560,31 @@ fn save_tuning_on_activate(
 mod tests {
     use super::*;
 
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn cursor_wraps_between_horizontal_window_edges() {
+        assert_eq!(
+            wrap_cursor_at_horizontal_edge(Vec2::new(0.0, 20.0), 800.0),
+            Some(Vec2::new(798.0, 20.0))
+        );
+        assert_eq!(
+            wrap_cursor_at_horizontal_edge(Vec2::new(800.0, 20.0), 800.0),
+            Some(Vec2::new(4.0, 20.0))
+        );
+        assert_eq!(
+            wrap_cursor_at_horizontal_edge(Vec2::new(-4.0, 20.0), 800.0),
+            Some(Vec2::new(792.0, 20.0))
+        );
+        assert_eq!(
+            wrap_cursor_at_horizontal_edge(Vec2::new(400.0, 20.0), 800.0),
+            None
+        );
+        assert_eq!(
+            wrap_cursor_at_horizontal_edge(Vec2::new(1.0, 20.0), 4.0),
+            None
+        );
+    }
+
     #[test]
     fn panel_visibility_systems_initialize_with_disjoint_nodes() {
         let mut app = App::new();
@@ -502,6 +593,7 @@ mod tests {
             .init_resource::<InputFocus>()
             .init_resource::<ButtonInput<MouseButton>>()
             .init_resource::<Time>()
+            .add_message::<MouseMotion>()
             .add_plugins(TuningUiPlugin);
 
         app.update();
