@@ -17,6 +17,7 @@ mod hitbox;
 mod input_events;
 mod inventory;
 mod map;
+mod modifier;
 mod movement;
 mod player;
 mod player_inventory;
