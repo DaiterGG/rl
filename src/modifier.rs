@@ -17,8 +17,6 @@ pub struct ModifierState {
     pub base_damage: f32,
     pub base_velocity: Vec2,
     pub hitbox_size: Vec2,
-    pub shot_delay: f32,
-    pub reload_delay: f32,
 }
 
 impl std::ops::Add for ModifierState {
@@ -29,8 +27,6 @@ impl std::ops::Add for ModifierState {
             base_damage: self.base_damage + rhs.base_damage,
             base_velocity: self.base_velocity + rhs.base_velocity,
             hitbox_size: self.hitbox_size + rhs.hitbox_size,
-            shot_delay: self.shot_delay + rhs.shot_delay,
-            reload_delay: self.reload_delay + rhs.reload_delay,
         }
     }
 }

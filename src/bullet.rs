@@ -21,10 +21,6 @@ impl InventoryBullet {
             stats: bullet_registry::base_stats(kind),
         }
     }
-
-    pub fn apply_modifier_state(&mut self, modifier_state: ModifierState) {
-        self.stats = self.stats + modifier_state;
-    }
 }
 
 #[derive(Component)]

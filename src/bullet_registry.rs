@@ -15,19 +15,17 @@ pub fn base_stats(kind: BulletKind) -> ModifierState {
             base_damage: 1.0,
             base_velocity: Vec2::new(0.0, 10.0),
             hitbox_size: Vec2::new(0.25, 0.25),
-            ..ModifierState::default()
+            //TODO: add delays in here
         },
         BulletKind::Bullet55 => ModifierState {
             base_damage: 1.0,
             base_velocity: Vec2::new(0.0, 10.0),
             hitbox_size: Vec2::new(0.25, 0.25),
-            ..ModifierState::default()
         },
         BulletKind::Bullet9 => ModifierState {
             base_damage: 1.0,
             base_velocity: Vec2::new(0.0, 10.0),
             hitbox_size: Vec2::new(0.25, 0.25),
-            ..ModifierState::default()
         },
     }
 }
@@ -42,7 +40,6 @@ mod tests {
             base_damage: 1.0,
             base_velocity: Vec2::new(0.0, 10.0),
             hitbox_size: Vec2::new(0.25, 0.25),
-            ..ModifierState::default()
         };
         for kind in [
             BulletKind::Bullet44,

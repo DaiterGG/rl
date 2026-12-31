@@ -74,7 +74,7 @@ impl Gun {
 
             if let Ok(bullet) = bullets.get(*item) {
                 let mut bullet = *bullet;
-                bullet.apply_modifier_state(modifier_state);
+                bullet.stats = bullet.stats + modifier_state;
                 bullet::spawn(
                     commands,
                     bullet,
@@ -83,13 +83,16 @@ impl Gun {
                 );
                 self.shot_delay = SHOT_DELAY_SECONDS;
                 fire -= 1;
-            } else if let Ok(modifier) = modifiers.get(*item) {
+                //TODO: apply delays from the bullet
+            }
+            if let Ok(modifier) = modifiers.get(*item) {
                 modifier_state = modifier_state + modifier.state;
             } else {
                 todo!("")
             }
             self.next_slot = current_slot + 1;
         }
+        // TODO: apply any delay modifier state
         if self.next_slot >= inventory_length {
             self.next_slot = 0;
         }
