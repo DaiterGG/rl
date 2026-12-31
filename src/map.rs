@@ -10,8 +10,10 @@ use crate::{
 
 const ENEMY_SPAWN_RADIUS: f32 = 20.0;
 const OUTSIDE_BACKGROUND_MARGIN: f32 = 64.0;
-const MAP_WIDTH: i32 = 20;
-const MAP_HEIGHT: i32 = 20;
+const PLAYABLE_MIN_X: i32 = 0;
+const PLAYABLE_MAX_X: i32 = 19;
+const PLAYABLE_MIN_Y: i32 = 0;
+const PLAYABLE_MAX_Y: i32 = 19;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LevelName {
@@ -32,13 +34,12 @@ pub struct Map {
     pub tiles: Vec<IVec2>,
     pub walls: HashMap<IVec2, Entity>,
     pub floor_tiles: HashMap<IVec2, Entity>,
-    outside_background: Option<Entity>,
 }
 
 impl Map {
     pub fn new() -> Self {
-        let tiles = (0..MAP_HEIGHT)
-            .flat_map(|y| (0..MAP_WIDTH).map(move |x| IVec2::new(x, y)))
+        let tiles = (PLAYABLE_MIN_Y..=PLAYABLE_MAX_Y)
+            .flat_map(|y| (PLAYABLE_MIN_X..=PLAYABLE_MAX_X).map(move |x| IVec2::new(x, y)))
             .collect();
 
         Self {
@@ -46,7 +47,6 @@ impl Map {
             tiles,
             walls: HashMap::new(),
             floor_tiles: HashMap::new(),
-            outside_background: None,
         }
     }
 
@@ -67,7 +67,6 @@ pub fn delete_walls(commands: &mut Commands, map: &mut Map, coordinates: Vec<IVe
 
 fn sync_walls(commands: &mut Commands, map: &mut Map) {
     let tile_positions: HashSet<_> = map.tiles.iter().copied().collect();
-    sync_outside_background(commands, map, &tile_positions);
     sync_floor_tiles(commands, map, &tile_positions);
 
     let mut wall_positions = HashSet::new();
@@ -120,47 +119,20 @@ fn sync_walls(commands: &mut Commands, map: &mut Map) {
     }
 }
 
-fn sync_outside_background(
-    commands: &mut Commands,
-    map: &mut Map,
-    tile_positions: &HashSet<IVec2>,
-) {
-    if tile_positions.is_empty() {
-        if let Some(background) = map.outside_background.take() {
-            commands.entity(background).despawn();
-        }
-        return;
-    }
-
-    let Some(min_x) = tile_positions.iter().map(|position| position.x).min() else {
-        return;
-    };
-    let Some(max_x) = tile_positions.iter().map(|position| position.x).max() else {
-        return;
-    };
-    let Some(min_y) = tile_positions.iter().map(|position| position.y).min() else {
-        return;
-    };
-    let Some(max_y) = tile_positions.iter().map(|position| position.y).max() else {
-        return;
-    };
-
+fn spawn_outside_background(commands: &mut Commands) {
     let size = Vec2::new(
-        max_x as f32 - min_x as f32 + 1.0 + OUTSIDE_BACKGROUND_MARGIN * 2.0,
-        max_y as f32 - min_y as f32 + 1.0 + OUTSIDE_BACKGROUND_MARGIN * 2.0,
+        (PLAYABLE_MAX_X - PLAYABLE_MIN_X + 1) as f32 + OUTSIDE_BACKGROUND_MARGIN * 2.0,
+        (PLAYABLE_MAX_Y - PLAYABLE_MIN_Y + 1) as f32 + OUTSIDE_BACKGROUND_MARGIN * 2.0,
     );
     let transform = Transform::from_xyz(
-        (min_x as f32 + max_x as f32) * 0.5,
-        (min_y as f32 + max_y as f32) * 0.5,
+        (PLAYABLE_MIN_X as f32 + PLAYABLE_MAX_X as f32) * 0.5,
+        (PLAYABLE_MIN_Y as f32 + PLAYABLE_MAX_Y as f32) * 0.5,
         -2.0,
     );
-    let sprite = Sprite::from_color(Color::srgb(0.0, 0.0, 1.0), size);
-
-    if let Some(background) = map.outside_background {
-        commands.entity(background).insert((sprite, transform));
-    } else {
-        map.outside_background = Some(commands.spawn((sprite, transform)).id());
-    }
+    commands.spawn((
+        Sprite::from_color(Color::srgb(0.0, 0.0, 1.0), size),
+        transform,
+    ));
 }
 
 fn sync_floor_tiles(commands: &mut Commands, map: &mut Map, tile_positions: &HashSet<IVec2>) {
@@ -214,6 +186,7 @@ pub fn init(commands: &mut Commands, player_health: f32) {
     let mut map = Map::new();
     map.generate_walls(commands);
     commands.spawn(map);
+    spawn_outside_background(commands);
     crate::player::init(commands, Vec2::new(0.0, 0.0), player_health);
 }
 
