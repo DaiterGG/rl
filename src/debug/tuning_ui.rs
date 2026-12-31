@@ -9,7 +9,6 @@ use bevy::{
     text::{EditableText, TextCursorStyle},
     ui::Pressed,
     ui_widgets::{Activate, Button, TextInput},
-    window::{CursorGrabMode, CursorOptions},
 };
 
 use crate::{
@@ -91,8 +90,6 @@ struct SaveTuningButton;
 struct DragState {
     active: Option<TuningId>,
     previous_cursor: Option<Vec2>,
-    #[cfg(not(target_arch = "wasm32"))]
-    previous_grab_mode: Option<CursorGrabMode>,
 }
 
 const CURSOR_WRAP_MARGIN: f32 = 2.0;
@@ -379,7 +376,7 @@ fn drag_values(
     debug_ui: Res<DebugUi>,
     mouse: Res<ButtonInput<MouseButton>>,
     mut mouse_motion: MessageReader<MouseMotion>,
-    mut windows: Query<(&mut Window, &mut CursorOptions)>,
+    mut windows: Query<&mut Window>,
     time: Res<Time>,
     fields: Query<(&Hovered, Has<Pressed>, &TuningDragField)>,
     mut input_focus: ResMut<InputFocus>,
@@ -393,18 +390,14 @@ fn drag_values(
     #[cfg(target_arch = "wasm32")]
     let _ = mouse_motion.read().count();
 
-    let Some((mut window, mut cursor_options)) = windows.iter_mut().next() else {
+    let Some(mut window) = windows.iter_mut().next() else {
         drag.active = None;
         drag.previous_cursor = None;
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            drag.previous_grab_mode = None;
-        }
         return;
     };
 
     if !debug_ui.panel_open {
-        finish_drag(&mut cursor_options, &mut drag);
+        finish_drag(&mut drag);
         return;
     }
 
@@ -417,11 +410,6 @@ fn drag_values(
             .map(|(_, _, field)| field.0);
         if drag.active.is_some() {
             input_focus.clear();
-            #[cfg(not(target_arch = "wasm32"))]
-            {
-                drag.previous_grab_mode = Some(cursor_options.grab_mode);
-                cursor_options.grab_mode = CursorGrabMode::Locked;
-            }
         }
         drag.previous_cursor = cursor;
     }
@@ -455,7 +443,7 @@ fn drag_values(
     }
 
     if mouse.just_released(MouseButton::Left) {
-        finish_drag(&mut cursor_options, &mut drag);
+        finish_drag(&mut drag);
     }
 }
 
@@ -469,13 +457,9 @@ fn drag_value_delta(delta_x: f32, elapsed_secs: f32, screen_width: f32) -> f32 {
     delta_x.signum() * DRAG_VALUE_PER_PIXEL_PER_SECOND * speed.powf(exponent) * elapsed_secs
 }
 
-fn finish_drag(cursor_options: &mut CursorOptions, drag: &mut DragState) {
+fn finish_drag(drag: &mut DragState) {
     drag.active = None;
     drag.previous_cursor = None;
-    #[cfg(not(target_arch = "wasm32"))]
-    if let Some(grab_mode) = drag.previous_grab_mode.take() {
-        cursor_options.grab_mode = grab_mode;
-    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
