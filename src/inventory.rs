@@ -19,10 +19,6 @@ impl Inventory {
         &self.items
     }
 
-    pub fn max_capacity(&self) -> usize {
-        self.items.len()
-    }
-
     pub fn try_add(&mut self, slot: usize, item: Entity) -> Result<(), Entity> {
         let Some(target) = self.items.get_mut(slot) else {
             return Err(item);

@@ -4,3 +4,4 @@ tuning-pending.json
 
 # AI Prompt History Logger
 .ai/history.json
+.ai/prompts.jsonl

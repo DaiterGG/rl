@@ -56,27 +56,23 @@ impl Gun {
             return;
         }
 
-        let item_count = inventory.items().len();
-        if item_count == 0 {
-            return;
-        }
+        let inventory_length = inventory.items().len();
 
         let mut fire = 1;
         let mut modifier_state = ModifierState::default();
-        let mut inventory_position = 0;
 
-        while fire > 0 && inventory_position < item_count {
-            let Some(item_slot) = inventory.items().get(self.next_slot).copied() else {
-                break;
-            };
-            self.next_slot = (self.next_slot + 1) % item_count;
-            inventory_position += 1;
-            let Some(item_entity) = item_slot else {
+        while fire > 0 && self.next_slot < inventory_length {
+            let current_slot = self.next_slot;
+            let Some(item) = inventory
+                .items()
+                .get(current_slot)
+                .expect("Shot was out of bounds")
+            else {
+                self.next_slot = current_slot + 1;
                 continue;
             };
-            fire -= 1;
 
-            if let Ok(bullet) = bullets.get(item_entity) {
+            if let Ok(bullet) = bullets.get(*item) {
                 let mut bullet = *bullet;
                 bullet.stats = bullet.stats + modifier_state;
                 bullet::spawn(
@@ -86,13 +82,14 @@ impl Gun {
                     direction * bullet.stats.base_velocity.length(),
                 );
                 self.shot_delay = SHOT_DELAY_SECONDS;
-            } else {
-                let modifier = modifiers
-                    .get(item_entity)
-                    .expect("A gun inventory item should be an InventoryBullet or Modifier");
-                modifier_state = modifier_state + modifier.state;
-                fire += 1;
+                fire -= 1;
             }
+            if let Ok(modifier) = modifiers.get(*item) {
+                modifier_state = modifier_state + modifier.state;
+            } else {
+                todo!("")
+            }
+            self.next_slot = current_slot + 1;
         }
     }
 }
