@@ -4,14 +4,12 @@ use crate::{
     bullet::{self, InventoryBullet},
     bullet_registry::BulletKind,
     gun_registry,
-    input_events::{InputAction, InputPhase, InputState, MouseWorldPosition},
+    input_events::{InputAction, InputState, MouseWorldPosition},
     inventory::{Inventory, Item},
     modifier::{Modifier, ModifierState},
     player::Player,
     player_inventory::PlayerInventory,
 };
-
-const SHOT_DELAY_SECONDS: f32 = 0.5;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GunKind {
@@ -25,10 +23,9 @@ pub struct Gun {
     pub kind: GunKind,
     pub bullet: InventoryBullet,
     pub next_slot: usize,
-    pub shot_delay: f32,
-    pub reload_delay: f32,
-    pub base_reload_delay: f32,
-    pub reloading: f32,
+    pub shot: f32,
+    pub reload: f32,
+    pub reloading: bool,
 }
 
 impl Default for Gun {
@@ -37,10 +34,9 @@ impl Default for Gun {
             kind: GunKind::Pistol,
             bullet: InventoryBullet::from_kind(BulletKind::Bullet44),
             next_slot: 0,
-            shot_delay: 200.0,
-            reload_delay: 1500.0,
-            base_reload_delay: 1500.0,
-            reloading: 0.0,
+            shot: 0.0,
+            reload: 0.0,
+            reloading: false,
         }
     }
 }
@@ -56,7 +52,7 @@ impl Gun {
         modifiers: &Query<&Modifier>,
     ) {
         let direction = (target - position).normalize_or_zero();
-        if self.reloading > 0.0 || self.shot_delay > 0.0 || direction == Vec2::ZERO {
+        if self.reloading || self.shot > 0.0 || direction == Vec2::ZERO {
             return;
         }
 
@@ -85,8 +81,9 @@ impl Gun {
                     position,
                     direction * bullet.stats.base_velocity.length(),
                 );
-                self.shot_delay = SHOT_DELAY_SECONDS + bullet.stats.shot_delay;
-                self.reload_delay = self.base_reload_delay + bullet.stats.reload_delay;
+                self.shot = bullet.stats.shot_delay.max(0.0);
+                self.reload = bullet.stats.reload_delay.max(0.0);
+                self.reloading = self.reload > 0.0;
                 fire -= 1;
             } else if let Ok(modifier) = modifiers.get(*item) {
                 modifier_state = modifier_state + modifier.state;
@@ -121,10 +118,10 @@ pub fn update(
             .get_mut(*gun_entity)
             .expect("An occupied inventory slot should reference a Gun");
 
-        gun.shot_delay = (gun.shot_delay - delta_seconds).max(0.0);
-        gun.reloading = (gun.reloading - delta_seconds).max(0.0);
-        if input_state.action_phase(InputAction::Reload) == InputPhase::Pressed {
-            gun.reloading = gun.reload_delay.max(0.0);
+        gun.shot = (gun.shot - delta_seconds).max(0.0);
+        if gun.reloading {
+            gun.reload = (gun.reload - delta_seconds).max(0.0);
+            gun.reloading = gun.reload > 0.0;
         }
 
         if input_state.is_pressed(InputAction::Attack)
@@ -211,8 +208,8 @@ mod tests {
         modifiers: Query<&Modifier>,
     ) {
         let (mut gun, inventory) = guns.single_mut().unwrap();
-        gun.shot_delay = 0.0;
-        gun.reloading = 1.0;
+        gun.shot = 0.0;
+        gun.reloading = true;
         gun.shoot(
             &mut commands,
             Vec2::ZERO,
