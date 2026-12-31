@@ -60,7 +60,7 @@ impl Map {
         sync_walls(commands, self);
     }
 
-    fn update_tiles(&mut self, commands: &mut Commands, coordinates: Vec<IVec2>) {
+    pub fn update(&mut self, commands: &mut Commands, coordinates: Vec<IVec2>) {
         let mut changed_tiles = HashSet::new();
 
         for coordinate in coordinates {
@@ -83,10 +83,6 @@ impl Map {
     pub(crate) fn wall_entities(&self) -> &HashMap<IVec2, Entity> {
         &self.walls
     }
-}
-
-pub fn delete_walls(commands: &mut Commands, map: &mut Map, coordinates: Vec<IVec2>) {
-    map.update_tiles(commands, coordinates);
 }
 
 fn sync_walls(commands: &mut Commands, map: &mut Map) {
@@ -355,11 +351,7 @@ mod tests {
         request.0 = false;
 
         let mut map = maps.single_mut().expect("Expected exactly one map");
-        delete_walls(
-            &mut commands,
-            &mut map,
-            vec![IVec2::new(MAP_SIZE / 2, MAP_SIZE / 2)],
-        );
+        map.update(&mut commands, vec![IVec2::new(MAP_SIZE / 2, MAP_SIZE / 2)]);
     }
 
     #[test]
