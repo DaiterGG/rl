@@ -23,6 +23,10 @@ impl InputAction {
         Self::MoveRight,
         Self::Attack,
     ];
+
+    fn is_ui_only(self) -> bool {
+        matches!(self, Self::ToggleDebugUi)
+    }
 }
 
 #[derive(Clone, Copy, Debug, Hash, PartialEq, Eq)]
@@ -116,11 +120,13 @@ struct BindingState {
 }
 
 /// Current logical input phases. Poll this resource for continuous gameplay behavior.
+/// Gameplay edges are queued for `FixedUpdate`; UI-only edges are dispatched in `Update`.
 #[derive(Resource, Default)]
 pub struct InputState {
     bindings: HashMap<InputBinding, BindingState>,
     actions: HashMap<InputAction, InputPhase>,
-    pending_transitions: Vec<InputTransition>,
+    pending_gameplay_transitions: Vec<InputTransition>,
+    pending_ui_transitions: Vec<InputTransition>,
 }
 
 impl InputState {
@@ -180,7 +186,11 @@ impl Plugin for InputEventsPlugin {
             .init_resource::<InputState>()
             .init_resource::<MouseWorldPosition>()
             .add_systems(Update, collect_input_state.in_set(InputCollectionSet))
-            .add_systems(FixedUpdate, dispatch_input_transitions);
+            .add_systems(
+                Update,
+                dispatch_ui_input_transitions.after(InputCollectionSet),
+            )
+            .add_systems(FixedUpdate, dispatch_gameplay_input_transitions);
     }
 }
 
@@ -279,11 +289,26 @@ fn collect_input_state(
 
     input_state.bindings = next_bindings;
     input_state.actions = next_actions;
-    input_state.pending_transitions.extend(transitions);
+    for transition in transitions {
+        if transition.action.is_ui_only() {
+            input_state.pending_ui_transitions.push(transition);
+        } else {
+            input_state.pending_gameplay_transitions.push(transition);
+        }
+    }
 }
 
-fn dispatch_input_transitions(mut input_state: ResMut<InputState>, mut commands: Commands) {
-    for transition in std::mem::take(&mut input_state.pending_transitions) {
+fn dispatch_gameplay_input_transitions(
+    mut input_state: ResMut<InputState>,
+    mut commands: Commands,
+) {
+    for transition in std::mem::take(&mut input_state.pending_gameplay_transitions) {
+        commands.trigger(transition);
+    }
+}
+
+fn dispatch_ui_input_transitions(mut input_state: ResMut<InputState>, mut commands: Commands) {
+    for transition in std::mem::take(&mut input_state.pending_ui_transitions) {
         commands.trigger(transition);
     }
 }
@@ -296,5 +321,61 @@ fn handle_input_transition(transition: On<InputTransition>, mut debug_ui: ResMut
     match transition.action {
         InputAction::ToggleDebugUi => debug_ui.panel_open = !debug_ui.panel_open,
         _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[derive(Resource, Default)]
+    struct ObservedTransitions(Vec<InputAction>);
+
+    fn record_transition(
+        transition: On<InputTransition>,
+        mut observed: ResMut<ObservedTransitions>,
+    ) {
+        observed.0.push(transition.action);
+    }
+
+    #[test]
+    fn ui_edges_dispatch_in_update_and_gameplay_edges_wait_for_fixed_update() {
+        let mut app = App::new();
+        app.init_resource::<InputState>()
+            .init_resource::<DebugUi>()
+            .init_resource::<ObservedTransitions>()
+            .add_observer(handle_input_transition)
+            .add_observer(record_transition)
+            .add_systems(Update, dispatch_ui_input_transitions)
+            .add_systems(FixedUpdate, dispatch_gameplay_input_transitions);
+
+        {
+            let mut input_state = app.world_mut().resource_mut::<InputState>();
+            input_state.pending_ui_transitions.push(InputTransition {
+                binding: InputBinding::Key(KeyCode::F2),
+                action: InputAction::ToggleDebugUi,
+                phase: InputPhase::Pressed,
+            });
+            input_state
+                .pending_gameplay_transitions
+                .push(InputTransition {
+                    binding: InputBinding::Mouse(MouseButton::Left),
+                    action: InputAction::Attack,
+                    phase: InputPhase::Pressed,
+                });
+        }
+
+        app.world_mut().run_schedule(Update);
+        assert!(app.world().resource::<DebugUi>().panel_open);
+        assert_eq!(
+            app.world().resource::<ObservedTransitions>().0,
+            [InputAction::ToggleDebugUi]
+        );
+
+        app.world_mut().run_schedule(FixedUpdate);
+        assert_eq!(
+            app.world().resource::<ObservedTransitions>().0,
+            [InputAction::ToggleDebugUi, InputAction::Attack]
+        );
     }
 }
