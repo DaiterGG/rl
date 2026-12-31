@@ -373,9 +373,9 @@ mod tests {
         assert_eq!(map.walls.len(), initial_wall_count - 1);
         assert!(
             map.floor_tiles
-                .contains_key(&IVec2::new(MAP_SIZE / 2, MAP_SIZE / 2))
+            .contains_key(&IVec2::new(MAP_SIZE / 2, MAP_SIZE / 2))
         );
-
         println!("100x100 map: destroyed one wall; recalculation took {elapsed:?}");
+
     }
 }
