@@ -272,3 +272,89 @@ pub fn update(
         );
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Instant;
+
+    const MAP_SIZE: i32 = 100;
+
+    #[derive(Resource, Default)]
+    struct RecalculateWall(bool);
+
+    #[derive(Resource)]
+    struct WallUnderTest {
+        entity: Entity,
+        initial_count: usize,
+    }
+
+    fn setup_large_map(mut commands: Commands) {
+        let wall_position = IVec2::new(MAP_SIZE / 2, MAP_SIZE / 2);
+        let mut map = Map::new();
+        map.tiles = (0..MAP_SIZE)
+            .flat_map(|y| (0..MAP_SIZE).map(move |x| IVec2::new(x, y)))
+            .filter(|position| *position != wall_position)
+            .collect();
+        map.generate_walls(&mut commands);
+
+        let entity = *map
+            .walls
+            .get(&wall_position)
+            .expect("Expected a wall at the map center");
+        commands.insert_resource(WallUnderTest {
+            entity,
+            initial_count: map.walls.len(),
+        });
+        commands.spawn(map);
+    }
+
+    fn destroy_one_wall(
+        mut commands: Commands,
+        mut request: ResMut<RecalculateWall>,
+        mut maps: Query<&mut Map>,
+    ) {
+        if !request.0 {
+            return;
+        }
+        request.0 = false;
+
+        let mut map = maps.single_mut().expect("Expected exactly one map");
+        delete_walls(
+            &mut commands,
+            &mut map,
+            vec![IVec2::new(MAP_SIZE / 2, MAP_SIZE / 2)],
+        );
+    }
+
+    #[test]
+    fn recalculating_one_wall_in_100_by_100_map_prints_duration() {
+        let mut app = App::new();
+        app.init_resource::<RecalculateWall>()
+            .add_systems(Startup, setup_large_map)
+            .add_systems(Update, destroy_one_wall);
+        app.update();
+
+        let (wall_entity, initial_wall_count) = {
+            let wall_under_test = app.world().resource::<WallUnderTest>();
+            (wall_under_test.entity, wall_under_test.initial_count)
+        };
+        assert!(app.world().get::<Wall>(wall_entity).is_some());
+
+        app.world_mut().resource_mut::<RecalculateWall>().0 = true;
+        let start = Instant::now();
+        app.update();
+        let elapsed = start.elapsed();
+
+        assert!(app.world().get::<Wall>(wall_entity).is_none());
+        let mut maps = app.world_mut().query::<&Map>();
+        let map = maps.single(app.world()).expect("Expected exactly one map");
+        assert_eq!(map.walls.len(), initial_wall_count - 1);
+        assert!(
+            map.floor_tiles
+                .contains_key(&IVec2::new(MAP_SIZE / 2, MAP_SIZE / 2))
+        );
+
+        println!("100x100 map: destroyed one wall; recalculation took {elapsed:?}");
+    }
+}
