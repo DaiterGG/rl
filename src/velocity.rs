@@ -4,8 +4,10 @@ use bevy::prelude::*;
 
 use crate::{
     collision::{CollisionResponse, CollisionType, clamp_to_walls, wall_overlaps},
+    debug::DebugUi,
     hitbox::Hitbox,
     map::Map,
+    player::Player,
 };
 
 #[derive(Component, Default)]
@@ -30,9 +32,12 @@ impl Velocity {
         delta_seconds: f32,
         hitbox: &Hitbox,
         walls: &HashMap<IVec2, Entity>,
+        wall_collision_enabled: bool,
     ) -> Vec2 {
         let movement = self.0 * delta_seconds;
-        if hitbox.kind.response_to(CollisionType::Wall) != CollisionResponse::Block {
+        if !wall_collision_enabled
+            || hitbox.kind.response_to(CollisionType::Wall) != CollisionResponse::Block
+        {
             return position + movement;
         }
 
@@ -46,8 +51,9 @@ impl Velocity {
 
 pub fn integrate(
     time: Res<Time<Fixed>>,
+    debug_ui: Res<DebugUi>,
     maps: Query<&Map>,
-    mut movers: Query<(&mut Transform, &Velocity, &Hitbox)>,
+    mut movers: Query<(&mut Transform, &Velocity, &Hitbox, Option<&Player>)>,
 ) {
     let mut maps = maps.iter();
     let Some(map) = maps.next() else {
@@ -60,12 +66,13 @@ pub fn integrate(
     );
 
     let delta_seconds = time.delta_secs();
-    for (mut transform, velocity, hitbox) in &mut movers {
+    for (mut transform, velocity, hitbox, player) in &mut movers {
         let position = velocity.next_position(
             transform.translation.truncate(),
             delta_seconds,
             hitbox,
             map.wall_entities(),
+            player.is_none() || debug_ui.player_wall_collision_enabled,
         );
         transform.translation.x = position.x;
         transform.translation.y = position.y;

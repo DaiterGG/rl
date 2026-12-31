@@ -238,7 +238,7 @@ impl Default for Spawner {
 pub fn init(commands: &mut Commands, player_health: f32) {
     commands.spawn(Spawner::default());
     let mut map = Map::new();
-    map.generate_walls(commands);
+    sync_walls(commands, &mut map);
     commands.spawn(map);
     spawn_outside_background(commands);
     crate::player::init(commands, Vec2::new(0.0, 0.0), player_health);
@@ -323,7 +323,7 @@ mod tests {
             .filter(|position| *position != wall_position)
             .collect();
         let mut map = Map::from_tiles(tiles);
-        map.generate_walls(&mut commands);
+        sync_walls(&mut commands, &mut map);
 
         let entity = *map
             .wall_entities()

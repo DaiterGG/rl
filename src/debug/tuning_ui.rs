@@ -42,10 +42,12 @@ impl Plugin for TuningUiPlugin {
                     update_entries,
                     drag_values,
                     update_hitbox_toggle,
+                    update_player_wall_collision_toggle,
                     update_player_velocity,
                 ),
             )
-            .add_observer(toggle_hitboxes_on_activate);
+            .add_observer(toggle_hitboxes_on_activate)
+            .add_observer(toggle_player_wall_collision_on_activate);
 
         #[cfg(not(target_arch = "wasm32"))]
         app.add_observer(save_tuning_on_activate);
@@ -81,6 +83,12 @@ struct HitboxToggleButton;
 
 #[derive(Component)]
 struct HitboxToggleLabel;
+
+#[derive(Component)]
+struct PlayerWallCollisionToggleButton;
+
+#[derive(Component)]
+struct PlayerWallCollisionToggleLabel;
 
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Component)]
@@ -276,6 +284,25 @@ fn spawn_tuning_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                 children![(
                     Text::new("Hitboxes: Off"),
                     HitboxToggleLabel,
+                    TextFont::from_font_size(11.0),
+                    TextColor(Color::WHITE),
+                )],
+            ));
+            panel.spawn((
+                Button,
+                Hovered::default(),
+                PlayerWallCollisionToggleButton,
+                Node {
+                    width: Val::Percent(100.0),
+                    height: Val::Px(24.0),
+                    justify_content: JustifyContent::Center,
+                    align_items: AlignItems::Center,
+                    ..default()
+                },
+                BackgroundColor(Color::srgb(0.16, 0.32, 0.22)),
+                children![(
+                    Text::new("Player Walls: On"),
+                    PlayerWallCollisionToggleLabel,
                     TextFont::from_font_size(11.0),
                     TextColor(Color::WHITE),
                 )],
@@ -502,6 +529,29 @@ fn update_hitbox_toggle(
     }
 }
 
+fn update_player_wall_collision_toggle(
+    debug_ui: Res<DebugUi>,
+    mut labels: Query<&mut Text, With<PlayerWallCollisionToggleLabel>>,
+    mut buttons: Query<&mut BackgroundColor, With<PlayerWallCollisionToggleButton>>,
+) {
+    let (label, color) = if debug_ui.player_wall_collision_enabled {
+        ("Player Walls: On", Color::srgb(0.16, 0.42, 0.22))
+    } else {
+        ("Player Walls: Off", Color::srgb(0.2, 0.2, 0.24))
+    };
+
+    for mut text in &mut labels {
+        if text.0 != label {
+            text.0 = label.to_owned();
+        }
+    }
+    for mut background in &mut buttons {
+        if background.0 != color {
+            background.0 = color;
+        }
+    }
+}
+
 fn update_player_velocity(
     debug_ui: Res<DebugUi>,
     players: Query<&Velocity, With<Player>>,
@@ -537,6 +587,16 @@ fn toggle_hitboxes_on_activate(
 ) {
     if buttons.get(activate.entity).is_ok() {
         debug_ui.hitboxes_enabled = !debug_ui.hitboxes_enabled;
+    }
+}
+
+fn toggle_player_wall_collision_on_activate(
+    activate: On<Activate>,
+    buttons: Query<(), With<PlayerWallCollisionToggleButton>>,
+    mut debug_ui: ResMut<DebugUi>,
+) {
+    if buttons.get(activate.entity).is_ok() {
+        debug_ui.player_wall_collision_enabled = !debug_ui.player_wall_collision_enabled;
     }
 }
 

@@ -2,10 +2,21 @@ use bevy::prelude::*;
 
 use crate::hitbox::Hitbox;
 
-#[derive(Resource, Default)]
+#[derive(Resource)]
 pub struct DebugUi {
     pub panel_open: bool,
     pub hitboxes_enabled: bool,
+    pub player_wall_collision_enabled: bool,
+}
+
+impl Default for DebugUi {
+    fn default() -> Self {
+        Self {
+            panel_open: false,
+            hitboxes_enabled: false,
+            player_wall_collision_enabled: true,
+        }
+    }
 }
 
 pub fn draw_hitboxes(
