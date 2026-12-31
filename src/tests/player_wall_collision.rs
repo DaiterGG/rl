@@ -8,8 +8,7 @@ use crate::{
     velocity::Velocity,
 };
 
-const BOX_HALF_EXTENT: i32 = 2;
-const PLAYER_WALL_X: f32 = -(BOX_HALF_EXTENT as f32);
+const PLAYER_WALL_X: f32 = 0.0;
 const TEST_DURATION_SECONDS: f32 = 2.0;
 
 pub(super) fn install(app: &mut App) {
@@ -37,18 +36,10 @@ impl Default for WallCollisionTestTimer {
 }
 
 fn setup_test(
-    mut commands: Commands,
-    mut maps: Query<&mut Map>,
     mut players: Query<(&mut Transform, &mut Velocity), With<Player>>,
     mut tuning: ResMut<TuningValues>,
     mut keyboard: ResMut<ButtonInput<KeyCode>>,
 ) {
-    let mut map = maps.single_mut().expect("Expected exactly one Map");
-    map.tiles = (-BOX_HALF_EXTENT..=BOX_HALF_EXTENT)
-        .flat_map(|y| (-BOX_HALF_EXTENT..=BOX_HALF_EXTENT).map(move |x| IVec2::new(x, y)))
-        .collect();
-    map.generate_walls(&mut commands);
-
     let (mut transform, mut velocity) = players.single_mut().expect("Expected exactly one Player");
     transform.translation = Vec2::ZERO.extend(0.0);
     velocity.0 = Vec2::ZERO;
@@ -81,7 +72,7 @@ fn check_player_wall_collision(
         "Player passed through the left wall: position={position:?}, velocity={:?}",
         velocity.0
     );
-    for wall in map.walls.keys() {
+    for wall in map.wall_entities().keys() {
         assert!(
             !crate::collision::wall_overlaps(position, hitbox, *wall),
             "Player overlaps wall at {wall:?}: position={position:?}, velocity={:?}",

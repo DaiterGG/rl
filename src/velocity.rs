@@ -65,7 +65,7 @@ pub fn integrate(
             transform.translation.truncate(),
             delta_seconds,
             hitbox,
-            &map.walls,
+            map.wall_entities(),
         );
         transform.translation.x = position.x;
         transform.translation.y = position.y;

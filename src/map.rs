@@ -28,10 +28,11 @@ pub struct FloorTile;
 
 #[derive(Component)]
 pub struct Map {
-    pub level: LevelName,
-    pub tiles: Vec<IVec2>,
-    pub walls: HashMap<IVec2, Entity>,
-    pub floor_tiles: HashMap<IVec2, Entity>,
+    level: LevelName,
+    tiles: Vec<IVec2>,
+    tile_positions: HashSet<IVec2>,
+    walls: HashMap<IVec2, Entity>,
+    floor_tiles: HashMap<IVec2, Entity>,
 }
 
 impl Map {
@@ -40,9 +41,16 @@ impl Map {
             .flat_map(|y| (PLAYABLE_MIN.x..=PLAYABLE_MAX.x).map(move |x| IVec2::new(x, y)))
             .collect();
 
+        Self::from_tiles(tiles)
+    }
+
+    pub(crate) fn from_tiles(tiles: Vec<IVec2>) -> Self {
+        let tile_positions = tiles.iter().copied().collect();
+
         Self {
             level: LevelName::Level1,
             tiles,
+            tile_positions,
             walls: HashMap::new(),
             floor_tiles: HashMap::new(),
         }
@@ -51,35 +59,41 @@ impl Map {
     pub fn generate_walls(&mut self, commands: &mut Commands) {
         sync_walls(commands, self);
     }
+
+    fn update_tiles(&mut self, commands: &mut Commands, coordinates: Vec<IVec2>) {
+        let mut changed_tiles = HashSet::new();
+
+        for coordinate in coordinates {
+            if self.tile_positions.insert(coordinate) {
+                self.tiles.push(coordinate);
+                changed_tiles.insert(coordinate);
+            }
+        }
+
+        if changed_tiles.is_empty() {
+            return;
+        }
+
+        for position in &changed_tiles {
+            spawn_floor_tile(commands, &mut self.floor_tiles, *position);
+        }
+        sync_walls_near_tiles(commands, self, &changed_tiles);
+    }
+
+    pub(crate) fn wall_entities(&self) -> &HashMap<IVec2, Entity> {
+        &self.walls
+    }
 }
 
 pub fn delete_walls(commands: &mut Commands, map: &mut Map, coordinates: Vec<IVec2>) {
-    let mut tile_positions: HashSet<_> = map.tiles.iter().copied().collect();
-    let mut changed_tiles = HashSet::new();
-
-    for coordinate in coordinates {
-        if tile_positions.insert(coordinate) {
-            map.tiles.push(coordinate);
-            changed_tiles.insert(coordinate);
-        }
-    }
-
-    if changed_tiles.is_empty() {
-        return;
-    }
-
-    for position in &changed_tiles {
-        spawn_floor_tile(commands, map, *position);
-    }
-    sync_walls_near_tiles(commands, map, &tile_positions, &changed_tiles);
+    map.update_tiles(commands, coordinates);
 }
 
 fn sync_walls(commands: &mut Commands, map: &mut Map) {
-    let tile_positions: HashSet<_> = map.tiles.iter().copied().collect();
-    sync_floor_tiles(commands, map, &tile_positions);
+    sync_floor_tiles(commands, map);
 
     let mut wall_positions = HashSet::new();
-    for tile in &map.tiles {
+    for tile in &map.tile_positions {
         for y in -1..=1 {
             for x in -1..=1 {
                 if x == 0 && y == 0 {
@@ -87,7 +101,7 @@ fn sync_walls(commands: &mut Commands, map: &mut Map) {
                 }
 
                 let position = *tile + IVec2::new(x, y);
-                if !tile_positions.contains(&position) {
+                if !map.tile_positions.contains(&position) {
                     wall_positions.insert(position);
                 }
             }
@@ -112,12 +126,7 @@ fn sync_walls(commands: &mut Commands, map: &mut Map) {
     }
 }
 
-fn sync_walls_near_tiles(
-    commands: &mut Commands,
-    map: &mut Map,
-    tile_positions: &HashSet<IVec2>,
-    changed_tiles: &HashSet<IVec2>,
-) {
+fn sync_walls_near_tiles(commands: &mut Commands, map: &mut Map, changed_tiles: &HashSet<IVec2>) {
     let mut buffered_wall_positions = HashSet::new();
     for tile in changed_tiles {
         for y in -1..=1 {
@@ -128,10 +137,11 @@ fn sync_walls_near_tiles(
     }
 
     for position in buffered_wall_positions {
-        let should_be_wall = !tile_positions.contains(&position)
+        let should_be_wall = !map.tile_positions.contains(&position)
             && (-1..=1).any(|y| {
                 (-1..=1).any(|x| {
-                    (x != 0 || y != 0) && tile_positions.contains(&(position + IVec2::new(x, y)))
+                    (x != 0 || y != 0)
+                        && map.tile_positions.contains(&(position + IVec2::new(x, y)))
                 })
             });
 
@@ -179,12 +189,12 @@ fn spawn_outside_background(commands: &mut Commands) {
     ));
 }
 
-fn sync_floor_tiles(commands: &mut Commands, map: &mut Map, tile_positions: &HashSet<IVec2>) {
+fn sync_floor_tiles(commands: &mut Commands, map: &mut Map) {
     let obsolete_tiles: Vec<_> = map
         .floor_tiles
         .iter()
         .filter_map(|(position, entity)| {
-            (!tile_positions.contains(position)).then_some((*position, *entity))
+            (!map.tile_positions.contains(position)).then_some((*position, *entity))
         })
         .collect();
 
@@ -193,13 +203,17 @@ fn sync_floor_tiles(commands: &mut Commands, map: &mut Map, tile_positions: &Has
         commands.entity(entity).despawn();
     }
 
-    for position in tile_positions {
-        spawn_floor_tile(commands, map, *position);
+    for position in &map.tile_positions {
+        spawn_floor_tile(commands, &mut map.floor_tiles, *position);
     }
 }
 
-fn spawn_floor_tile(commands: &mut Commands, map: &mut Map, position: IVec2) {
-    if map.floor_tiles.contains_key(&position) {
+fn spawn_floor_tile(
+    commands: &mut Commands,
+    floor_tiles: &mut HashMap<IVec2, Entity>,
+    position: IVec2,
+) {
+    if floor_tiles.contains_key(&position) {
         return;
     }
 
@@ -216,7 +230,7 @@ fn spawn_floor_tile(commands: &mut Commands, map: &mut Map, position: IVec2) {
             Transform::from_xyz(position.x as f32, position.y as f32, -1.0),
         ))
         .id();
-    map.floor_tiles.insert(position, entity);
+    floor_tiles.insert(position, entity);
 }
 
 #[derive(Component)]
@@ -312,20 +326,20 @@ mod tests {
 
     fn setup_large_map(mut commands: Commands) {
         let wall_position = IVec2::new(MAP_SIZE / 2, MAP_SIZE / 2);
-        let mut map = Map::new();
-        map.tiles = (0..MAP_SIZE)
+        let tiles = (0..MAP_SIZE)
             .flat_map(|y| (0..MAP_SIZE).map(move |x| IVec2::new(x, y)))
             .filter(|position| *position != wall_position)
             .collect();
+        let mut map = Map::from_tiles(tiles);
         map.generate_walls(&mut commands);
 
         let entity = *map
-            .walls
+            .wall_entities()
             .get(&wall_position)
             .expect("Expected a wall at the map center");
         commands.insert_resource(WallUnderTest {
             entity,
-            initial_count: map.walls.len(),
+            initial_count: map.wall_entities().len(),
         });
         commands.spawn(map);
     }
@@ -370,12 +384,11 @@ mod tests {
         assert!(app.world().get::<Wall>(wall_entity).is_none());
         let mut maps = app.world_mut().query::<&Map>();
         let map = maps.single(app.world()).expect("Expected exactly one map");
-        assert_eq!(map.walls.len(), initial_wall_count - 1);
+        assert_eq!(map.wall_entities().len(), initial_wall_count - 1);
         assert!(
             map.floor_tiles
-            .contains_key(&IVec2::new(MAP_SIZE / 2, MAP_SIZE / 2))
+                .contains_key(&IVec2::new(MAP_SIZE / 2, MAP_SIZE / 2))
         );
         println!("100x100 map: destroyed one wall; recalculation took {elapsed:?}");
-
     }
 }
