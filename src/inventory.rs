@@ -19,7 +19,7 @@ impl Inventory {
         &self.items
     }
 
-    pub fn max_capacity(&self) -> usize {
+    pub fn len(&self) -> usize {
         self.items.len()
     }
 

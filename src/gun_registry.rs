@@ -55,7 +55,7 @@ mod tests {
 
             assert_eq!(gun.kind, kind);
             assert_eq!(gun.bullet.kind, bullet_kind);
-            assert_eq!(inventory.max_capacity(), capacity);
+            assert_eq!(inventory.len(), capacity);
             assert!(inventory.items().iter().all(Option::is_none));
         }
     }

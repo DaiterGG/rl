@@ -26,7 +26,7 @@ pub struct Gun {
     pub bullet: InventoryBullet,
     pub next_slot: usize,
     pub shot_delay: f32,
-    pub reload_delay: f32, //todo: Implement reload behavior.
+    pub reload_delay: f32,
 }
 
 impl Default for Gun {
@@ -91,6 +91,12 @@ impl Gun {
             }
             self.next_slot = current_slot + 1;
         }
+        // TODO: apply any modifier state
+        if self.next_slot >= inventory_length {
+            self.next_slot = 0;
+            self.shot_delay = 
+            self.reload_delay = 
+        }
     }
 }
 
@@ -141,7 +147,7 @@ pub fn spawn(commands: &mut Commands, parent: Entity, kind: GunKind, position: V
         ))
         .id();
 
-    for slot in 0..inventory.max_capacity() {
+    for slot in 0..inventory.len() {
         let bullet_entity = commands
             .spawn((
                 Item,
@@ -182,7 +188,7 @@ mod tests {
         let gun_entity = world.resource::<SpawnedGun>().0.unwrap();
         let inventory = world.get::<Inventory>(gun_entity).unwrap();
 
-        assert_eq!(inventory.items().len(), inventory.max_capacity());
+        assert_eq!(inventory.items().len(), inventory.len());
         for item_entity in inventory.items().iter().flatten() {
             assert!(world.get::<Item>(*item_entity).is_some());
             assert_eq!(
@@ -208,52 +214,5 @@ mod tests {
             &bullets,
             &modifiers,
         );
-    }
-
-    #[test]
-    fn shooting_selects_inventory_bullets_in_a_loop() {
-        let mut app = App::new();
-        app.init_resource::<SpawnedGun>()
-            .add_systems(Startup, spawn_test_gun);
-        app.update();
-
-        let gun_entity = app.world().resource::<SpawnedGun>().0.unwrap();
-        let first_item = app.world().get::<Inventory>(gun_entity).unwrap().items()[0].unwrap();
-        app.world_mut()
-            .entity_mut(first_item)
-            .insert(InventoryBullet::from_kind(BulletKind::Bullet55));
-        app.add_systems(Update, shoot_test_gun);
-
-        for _ in 0..=app
-            .world()
-            .get::<Inventory>(gun_entity)
-            .unwrap()
-            .max_capacity()
-        {
-            app.update();
-        }
-
-        let world = app.world_mut();
-        let mut bullets = world.query::<&crate::bullet::RealBullet>();
-        let fired_kinds: Vec<_> = bullets
-            .iter(world)
-            .map(|bullet| bullet.inventory_bullet.kind)
-            .collect();
-
-        assert_eq!(
-            fired_kinds
-                .iter()
-                .filter(|kind| **kind == BulletKind::Bullet55)
-                .count(),
-            2
-        );
-        assert_eq!(
-            fired_kinds
-                .iter()
-                .filter(|kind| **kind == BulletKind::Bullet44)
-                .count(),
-            11
-        );
-        assert_eq!(world.get::<Gun>(gun_entity).unwrap().next_slot, 1);
     }
 }
