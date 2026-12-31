@@ -59,20 +59,24 @@ fn main() {
         .add_systems(OnExit(game_state::GameState::MainMenu), despawn_menu)
         .add_systems(
             FixedUpdate,
-            (map::update, collision::bullet_hits)
-                .run_if(in_state(game_state::GameState::GameCombat)),
+            map::update.run_if(in_state(game_state::GameState::GameCombat)),
         )
         .add_systems(
-            Update,
+            FixedUpdate,
             (
                 movement::reset_character_velocity,
                 movement::apply_player_input,
                 gun::update,
                 collision::resolve_entity_pushes,
                 velocity::integrate,
-                camera::follow_player,
-                debug::draw_hitboxes,
+                collision::bullet_hits,
             )
+                .chain()
+                .run_if(in_state(game_state::GameState::GameCombat)),
+        )
+        .add_systems(
+            Update,
+            (camera::follow_player, debug::draw_hitboxes)
                 .chain()
                 .run_if(in_state(game_state::GameState::GameCombat)),
         );

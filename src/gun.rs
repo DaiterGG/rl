@@ -106,11 +106,12 @@ impl Gun {
 }
 
 pub fn update(
-    time: Res<Time>,
+    time: Res<Time<Fixed>>,
     input_state: Res<InputState>,
     mouse_world_position: Res<MouseWorldPosition>,
     inventories: Query<&PlayerInventory, With<Player>>,
-    mut guns: Query<(&mut Gun, &Inventory, &GlobalTransform)>,
+    mut guns: Query<(&mut Gun, &Inventory, &Transform, &ChildOf)>,
+    players: Query<&Transform, With<Player>>,
     bullets: Query<&InventoryBullet>,
     modifiers: Query<&Modifier>,
     mut commands: Commands,
@@ -121,9 +122,12 @@ pub fn update(
         let Some(gun_entity) = inventory.active_slots.iter().flatten().next() else {
             continue;
         };
-        let (mut gun, inventory, global_transform) = guns
+        let (mut gun, inventory, gun_transform, parent) = guns
             .get_mut(*gun_entity)
             .expect("An occupied inventory slot should reference a Gun");
+        let player_transform = players
+            .get(parent.parent())
+            .expect("An equipped Gun should be parented to a Player");
 
         gun.shot_timer = (gun.shot_timer - delta_seconds).max(0.0);
         if gun.reloading {
@@ -137,7 +141,9 @@ pub fn update(
         {
             gun.shoot(
                 &mut commands,
-                global_transform.translation().truncate(),
+                player_transform
+                    .transform_point(gun_transform.translation)
+                    .truncate(),
                 target,
                 inventory,
                 &bullets,

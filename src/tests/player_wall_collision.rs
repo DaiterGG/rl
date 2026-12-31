@@ -16,7 +16,7 @@ pub(super) fn install(app: &mut App) {
     app.init_resource::<WallCollisionTestTimer>()
         .add_systems(PostStartup, setup_test)
         .add_systems(
-            Update,
+            FixedUpdate,
             check_player_wall_collision.after(crate::velocity::integrate),
         );
 }
@@ -58,7 +58,7 @@ fn setup_test(
 }
 
 fn check_player_wall_collision(
-    time: Res<Time<Real>>,
+    time: Res<Time<Fixed>>,
     mut timer: ResMut<WallCollisionTestTimer>,
     maps: Query<&Map>,
     players: Query<(&Transform, &Velocity, &Hitbox), With<Player>>,

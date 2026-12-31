@@ -78,7 +78,7 @@ type TargetHitQuery<'w, 's> = Query<'w, 's, (&'static Transform, &'static Hitbox
 type WallHitQuery<'w, 's> = Query<'w, 's, (&'static Transform, &'static Hitbox), With<Wall>>;
 
 pub fn resolve_entity_pushes(
-    time: Res<Time>,
+    time: Res<Time<Fixed>>,
     mut players: PlayerPushQuery,
     mut enemies: EnemyPushQuery,
 ) {

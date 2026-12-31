@@ -45,7 +45,7 @@ impl Velocity {
 }
 
 pub fn integrate(
-    time: Res<Time>,
+    time: Res<Time<Fixed>>,
     maps: Query<&Map>,
     mut movers: Query<(&mut Transform, &Velocity, &Hitbox)>,
 ) {
