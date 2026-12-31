@@ -14,8 +14,8 @@ cargo run
 ## Run the tile viewer
 
 The tile viewer is a small standalone Rust program. It opens a window with a
-single-color grid of 5x5 to 10x10 cells. Press Space to generate a new grid and
-color; scroll to zoom:
+single-color blob of 5x5 to 10x10 cells with a slightly irregular border. Press
+Space to generate a new blob and color; scroll to zoom:
 
 ```powershell
 cargo run --manifest-path tile_viewer/Cargo.toml
