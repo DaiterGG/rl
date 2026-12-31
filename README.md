@@ -13,11 +13,11 @@ cargo run
 
 ## Run the tile viewer
 
-The tile viewer is a separate Bevy program. It opens a window with a randomly
-colored grid of 5x5 to 10x10 cells, plus Reset and zoom controls:
+The tile viewer is a small standalone Rust program. It opens a window with a
+randomly colored grid of 5x5 to 10x10 cells, plus Reset and zoom controls:
 
 ```powershell
-cargo run --bin tile_viewer
+cargo run --manifest-path tile_viewer/Cargo.toml
 ```
 
 Each cell starts at about 10 pixels wide. Reset generates a new grid and cell
