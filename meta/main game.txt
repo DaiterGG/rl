@@ -37,3 +37,7 @@ idea
   you get 3 weapons/items to choose from, first you choose cost x, second you choose cost x*2 or x*3 ect
 
 there is a prevew in the crafting inventory that shoots the gun constantly
+
+
+
+item modif: rapture: on hit, create aura of explosion/damage, if that aura hit multiple times, it grows in size, but disaperas quickly if not hit
