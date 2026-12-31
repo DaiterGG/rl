@@ -11,6 +11,8 @@ use crate::{
     player_inventory::PlayerInventory,
 };
 
+const SHOT_DELAY_SECONDS: f32 = 0.5;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GunKind {
     Revolver,
@@ -23,9 +25,8 @@ pub struct Gun {
     pub kind: GunKind,
     pub bullet: InventoryBullet,
     pub next_slot: usize,
-    pub shot: f32,
-    pub reload: f32,
-    pub reloading: bool,
+    pub shot_delay: f32,
+    pub reload_delay: f32,
 }
 
 impl Default for Gun {
@@ -34,9 +35,8 @@ impl Default for Gun {
             kind: GunKind::Pistol,
             bullet: InventoryBullet::from_kind(BulletKind::Bullet44),
             next_slot: 0,
-            shot: 0.0,
-            reload: 0.0,
-            reloading: false,
+            shot_delay: 200.0,
+            reload_delay: 1500.0,
         }
     }
 }
@@ -52,7 +52,7 @@ impl Gun {
         modifiers: &Query<&Modifier>,
     ) {
         let direction = (target - position).normalize_or_zero();
-        if self.reloading || self.shot > 0.0 || direction == Vec2::ZERO {
+        if self.shot_delay > 0.0 || direction == Vec2::ZERO {
             return;
         }
 
@@ -81,17 +81,18 @@ impl Gun {
                     position,
                     direction * bullet.stats.base_velocity.length(),
                 );
-                self.shot = bullet.stats.shot_delay.max(0.0);
-                self.reload = bullet.stats.reload_delay.max(0.0);
-                self.reloading = self.reload > 0.0;
+                self.shot_delay = SHOT_DELAY_SECONDS;
                 fire -= 1;
-            } else if let Ok(modifier) = modifiers.get(*item) {
+                //TODO: apply delays from the bullet
+            }
+            if let Ok(modifier) = modifiers.get(*item) {
                 modifier_state = modifier_state + modifier.state;
             } else {
-                error!("Gun inventory item {item:?} is neither a bullet nor a modifier");
+                todo!("")
             }
             self.next_slot = current_slot + 1;
         }
+        // TODO: apply any delay modifier state
         if self.next_slot >= inventory_length {
             self.next_slot = 0;
         }
@@ -118,12 +119,7 @@ pub fn update(
             .get_mut(*gun_entity)
             .expect("An occupied inventory slot should reference a Gun");
 
-        gun.shot = (gun.shot - delta_seconds).max(0.0);
-        if gun.reloading {
-            gun.reload = (gun.reload - delta_seconds).max(0.0);
-            gun.reloading = gun.reload > 0.0;
-        }
-
+        gun.shot_delay = (gun.shot_delay - delta_seconds).max(0.0);
         if input_state.is_pressed(InputAction::Attack)
             && let Some(target) = mouse_world_position.0
         {
@@ -201,15 +197,14 @@ mod tests {
         }
     }
 
-    fn shoot_reloading_test_gun(
+    fn shoot_test_gun(
         mut commands: Commands,
         mut guns: Query<(&mut Gun, &Inventory)>,
         bullets: Query<&InventoryBullet>,
         modifiers: Query<&Modifier>,
     ) {
         let (mut gun, inventory) = guns.single_mut().unwrap();
-        gun.shot = 0.0;
-        gun.reloading = true;
+        gun.shot_delay = 0.0;
         gun.shoot(
             &mut commands,
             Vec2::ZERO,
@@ -218,22 +213,5 @@ mod tests {
             &bullets,
             &modifiers,
         );
-    }
-
-    #[test]
-    fn reloading_prevents_shooting() {
-        let mut app = App::new();
-        app.init_resource::<SpawnedGun>()
-            .add_systems(Startup, spawn_test_gun);
-        app.update();
-
-        let gun_entity = app.world().resource::<SpawnedGun>().0.unwrap();
-        app.add_systems(Update, shoot_reloading_test_gun);
-        app.update();
-
-        let world = app.world_mut();
-        let mut bullets = world.query::<&crate::bullet::RealBullet>();
-        assert_eq!(bullets.iter(world).count(), 0);
-        assert_eq!(world.get::<Gun>(gun_entity).unwrap().next_slot, 0);
     }
 }
