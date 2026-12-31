@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use bevy::prelude::*;
+use bevy::{input::InputSystems, prelude::*};
 
 use crate::{debug::DebugUi, map::Map};
 
@@ -185,11 +185,13 @@ impl Plugin for InputEventsPlugin {
             .init_resource::<InputBindings>()
             .init_resource::<InputState>()
             .init_resource::<MouseWorldPosition>()
-            .add_systems(Update, collect_input_state.in_set(InputCollectionSet))
             .add_systems(
-                Update,
-                dispatch_ui_input_transitions.after(InputCollectionSet),
+                PreUpdate,
+                collect_input_state
+                    .in_set(InputCollectionSet)
+                    .after(InputSystems),
             )
+            .add_systems(Update, dispatch_ui_input_transitions)
             .add_systems(FixedUpdate, dispatch_gameplay_input_transitions);
     }
 }
@@ -376,6 +378,35 @@ mod tests {
         assert_eq!(
             app.world().resource::<ObservedTransitions>().0,
             [InputAction::ToggleDebugUi, InputAction::Attack]
+        );
+    }
+
+    #[test]
+    fn input_collected_in_pre_update_is_available_to_the_next_fixed_tick() {
+        let mut app = App::new();
+        app.init_resource::<ButtonInput<KeyCode>>()
+            .init_resource::<ButtonInput<MouseButton>>()
+            .init_resource::<DebugUi>()
+            .init_resource::<ObservedTransitions>()
+            .add_plugins(InputEventsPlugin)
+            .add_observer(record_transition);
+
+        app.world_mut()
+            .resource_mut::<ButtonInput<KeyCode>>()
+            .press(KeyCode::KeyD);
+        app.world_mut().run_schedule(PreUpdate);
+
+        assert_eq!(
+            app.world()
+                .resource::<InputState>()
+                .action_phase(InputAction::MoveRight),
+            InputPhase::Pressed
+        );
+
+        app.world_mut().run_schedule(FixedUpdate);
+        assert_eq!(
+            app.world().resource::<ObservedTransitions>().0,
+            [InputAction::MoveRight]
         );
     }
 }

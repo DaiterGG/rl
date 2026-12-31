@@ -66,8 +66,8 @@ fn main() {
             Update,
             (
                 movement::reset_character_velocity,
-                movement::apply_player_input.after(input_events::InputCollectionSet),
-                gun::update.after(input_events::InputCollectionSet),
+                movement::apply_player_input,
+                gun::update,
                 collision::resolve_entity_pushes,
                 velocity::integrate,
                 camera::follow_player,
