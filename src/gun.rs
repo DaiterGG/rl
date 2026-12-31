@@ -72,7 +72,6 @@ impl Gun {
                 continue;
             };
 
-            fire -= 1;
             if let Ok(bullet) = bullets.get(*item) {
                 let mut bullet = *bullet;
                 bullet.stats = bullet.stats + modifier_state;
@@ -83,12 +82,12 @@ impl Gun {
                     direction * bullet.stats.base_velocity.length(),
                 );
                 self.shot_delay = SHOT_DELAY_SECONDS;
-            } else {
-                let modifier = modifiers
-                    .get(*item)
-                    .expect("A gun inventory item should be an InventoryBullet or Modifier");
+                fire -= 1;
+            }
+            if let Ok(modifier) = modifiers.get(*item) {
                 modifier_state = modifier_state + modifier.state;
-                fire += 1;
+            } else {
+                todo!("")
             }
             self.next_slot = current_slot + 1;
         }
@@ -142,7 +141,7 @@ pub fn spawn(commands: &mut Commands, parent: Entity, kind: GunKind, position: V
         ))
         .id();
 
-    for slot in 0..inventory.items().len() {
+    for slot in 0..inventory.max_capacity() {
         let bullet_entity = commands
             .spawn((
                 Item,
@@ -183,7 +182,7 @@ mod tests {
         let gun_entity = world.resource::<SpawnedGun>().0.unwrap();
         let inventory = world.get::<Inventory>(gun_entity).unwrap();
 
-        assert_eq!(inventory.items().len(), 12);
+        assert_eq!(inventory.items().len(), inventory.max_capacity());
         for item_entity in inventory.items().iter().flatten() {
             assert!(world.get::<Item>(*item_entity).is_some());
             assert_eq!(
@@ -229,8 +228,7 @@ mod tests {
             .world()
             .get::<Inventory>(gun_entity)
             .unwrap()
-            .items()
-            .len()
+            .max_capacity()
         {
             app.update();
         }
