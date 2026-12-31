@@ -10,10 +10,8 @@ use crate::{
 
 const ENEMY_SPAWN_RADIUS: f32 = 20.0;
 const OUTSIDE_BACKGROUND_MARGIN: f32 = 64.0;
-const PLAYABLE_MIN_X: i32 = 0;
-const PLAYABLE_MAX_X: i32 = 19;
-const PLAYABLE_MIN_Y: i32 = 0;
-const PLAYABLE_MAX_Y: i32 = 19;
+const PLAYABLE_MIN: IVec2 = IVec2::new(0, 0);
+const PLAYABLE_MAX: IVec2 = IVec2::new(19, 19);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LevelName {
@@ -38,8 +36,8 @@ pub struct Map {
 
 impl Map {
     pub fn new() -> Self {
-        let tiles = (PLAYABLE_MIN_Y..=PLAYABLE_MAX_Y)
-            .flat_map(|y| (PLAYABLE_MIN_X..=PLAYABLE_MAX_X).map(move |x| IVec2::new(x, y)))
+        let tiles = (PLAYABLE_MIN.y..=PLAYABLE_MAX.y)
+            .flat_map(|y| (PLAYABLE_MIN.x..=PLAYABLE_MAX.x).map(move |x| IVec2::new(x, y)))
             .collect();
 
         Self {
@@ -121,12 +119,12 @@ fn sync_walls(commands: &mut Commands, map: &mut Map) {
 
 fn spawn_outside_background(commands: &mut Commands) {
     let size = Vec2::new(
-        (PLAYABLE_MAX_X - PLAYABLE_MIN_X + 1) as f32 + OUTSIDE_BACKGROUND_MARGIN * 2.0,
-        (PLAYABLE_MAX_Y - PLAYABLE_MIN_Y + 1) as f32 + OUTSIDE_BACKGROUND_MARGIN * 2.0,
+        (PLAYABLE_MAX.x - PLAYABLE_MIN.x + 1) as f32 + OUTSIDE_BACKGROUND_MARGIN * 2.0,
+        (PLAYABLE_MAX.y - PLAYABLE_MIN.y + 1) as f32 + OUTSIDE_BACKGROUND_MARGIN * 2.0,
     );
     let transform = Transform::from_xyz(
-        (PLAYABLE_MIN_X as f32 + PLAYABLE_MAX_X as f32) * 0.5,
-        (PLAYABLE_MIN_Y as f32 + PLAYABLE_MAX_Y as f32) * 0.5,
+        (PLAYABLE_MIN.x as f32 + PLAYABLE_MAX.x as f32) * 0.5,
+        (PLAYABLE_MIN.y as f32 + PLAYABLE_MAX.y as f32) * 0.5,
         -2.0,
     );
     commands.spawn((
