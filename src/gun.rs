@@ -4,7 +4,7 @@ use crate::{
     bullet::{self, InventoryBullet},
     bullet_registry::BulletKind,
     gun_registry,
-    input_events::{InputAction, InputState, MouseWorldPosition},
+    input_events::{InputAction, InputPhase, InputState, MouseWorldPosition},
     inventory::{Inventory, Item},
     modifier::{Modifier, ModifierState},
     player::Player,
@@ -28,6 +28,7 @@ pub struct Gun {
     pub shot_delay: f32,
     pub reload_delay: f32,
     pub base_reload_delay: f32,
+    pub reloading: f32,
 }
 
 impl Default for Gun {
@@ -39,6 +40,7 @@ impl Default for Gun {
             shot_delay: 200.0,
             reload_delay: 1500.0,
             base_reload_delay: 1500.0,
+            reloading: 0.0,
         }
     }
 }
@@ -54,7 +56,7 @@ impl Gun {
         modifiers: &Query<&Modifier>,
     ) {
         let direction = (target - position).normalize_or_zero();
-        if self.shot_delay > 0.0 || direction == Vec2::ZERO {
+        if self.reloading > 0.0 || self.shot_delay > 0.0 || direction == Vec2::ZERO {
             return;
         }
 
@@ -120,6 +122,11 @@ pub fn update(
             .expect("An occupied inventory slot should reference a Gun");
 
         gun.shot_delay = (gun.shot_delay - delta_seconds).max(0.0);
+        gun.reloading = (gun.reloading - delta_seconds).max(0.0);
+        if input_state.action_phase(InputAction::Reload) == InputPhase::Pressed {
+            gun.reloading = gun.reload_delay.max(0.0);
+        }
+
         if input_state.is_pressed(InputAction::Attack)
             && let Some(target) = mouse_world_position.0
         {
@@ -197,7 +204,7 @@ mod tests {
         }
     }
 
-    fn shoot_test_gun(
+    fn shoot_reloading_test_gun(
         mut commands: Commands,
         mut guns: Query<(&mut Gun, &Inventory)>,
         bullets: Query<&InventoryBullet>,
@@ -205,6 +212,7 @@ mod tests {
     ) {
         let (mut gun, inventory) = guns.single_mut().unwrap();
         gun.shot_delay = 0.0;
+        gun.reloading = 1.0;
         gun.shoot(
             &mut commands,
             Vec2::ZERO,
@@ -213,5 +221,22 @@ mod tests {
             &bullets,
             &modifiers,
         );
+    }
+
+    #[test]
+    fn reloading_prevents_shooting() {
+        let mut app = App::new();
+        app.init_resource::<SpawnedGun>()
+            .add_systems(Startup, spawn_test_gun);
+        app.update();
+
+        let gun_entity = app.world().resource::<SpawnedGun>().0.unwrap();
+        app.add_systems(Update, shoot_reloading_test_gun);
+        app.update();
+
+        let world = app.world_mut();
+        let mut bullets = world.query::<&crate::bullet::RealBullet>();
+        assert_eq!(bullets.iter(world).count(), 0);
+        assert_eq!(world.get::<Gun>(gun_entity).unwrap().next_slot, 0);
     }
 }

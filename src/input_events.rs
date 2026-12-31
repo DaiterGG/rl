@@ -12,16 +12,18 @@ pub enum InputAction {
     MoveLeft,
     MoveRight,
     Attack,
+    Reload,
 }
 
 impl InputAction {
-    const ALL: [Self; 6] = [
+    const ALL: [Self; 7] = [
         Self::ToggleDebugUi,
         Self::MoveUp,
         Self::MoveDown,
         Self::MoveLeft,
         Self::MoveRight,
         Self::Attack,
+        Self::Reload,
     ];
 }
 
@@ -87,6 +89,7 @@ impl Default for InputBindings {
                 InputAction::MoveRight,
             ),
             (InputBinding::Mouse(MouseButton::Left), InputAction::Attack),
+            (InputBinding::Key(KeyCode::KeyR), InputAction::Reload),
         ]);
 
         Self { bindings }
