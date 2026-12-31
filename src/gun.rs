@@ -88,7 +88,7 @@ impl Gun {
             } else if let Ok(modifier) = modifiers.get(*item) {
                 modifier_state = modifier_state + modifier.state;
             } else {
-                panic!("A gun inventory item should be an InventoryBullet or Modifier");
+                error!("Gun inventory item {item:?} is neither a bullet nor a modifier");
             }
             self.next_slot = current_slot + 1;
         }
