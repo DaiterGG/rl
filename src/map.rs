@@ -56,10 +56,6 @@ impl Map {
         }
     }
 
-    pub fn generate_walls(&mut self, commands: &mut Commands) {
-        sync_walls(commands, self);
-    }
-
     pub fn update(&mut self, commands: &mut Commands, coordinates: Vec<IVec2>) {
         let mut changed_tiles = HashSet::new();
 
@@ -85,7 +81,7 @@ impl Map {
     }
 }
 
-fn sync_walls(commands: &mut Commands, map: &mut Map) {
+pub fn sync_walls(commands: &mut Commands, map: &mut Map) {
     sync_floor_tiles(commands, map);
 
     let mut wall_positions = HashSet::new();

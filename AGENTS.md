@@ -6,6 +6,4 @@ never create tests in TODO mode, unless asked
 if asked to 'plan', do not make changes, explore the code first, give plan with implementation details, tradeoff explanations
 
 ## Rust style
-- Do not add public mutating methods or thin public wrappers on ECS components/resources
-  (for example, `Map::generate_walls` or `Map::update`). Keep state changes in the
-  owning ECS update system and use private helpers; expose read-only accessors only when needed.
+- Never create function or methods that have boy of one line: call to other function
