@@ -1,9 +1,10 @@
 use bevy::prelude::*;
 
 use super::close_after_one_second;
+use super::player_wall_collision;
 use super::screenshots;
 
-const AVAILABLE_TESTS: &[&str] = &["close-after-one-second"];
+const AVAILABLE_TESTS: &[&str] = &["close-after-one-second", "player-wall-collision"];
 
 pub fn requested_test() -> Result<Option<String>, String> {
     parse_test_args(std::env::args_os().skip(1))
@@ -41,6 +42,10 @@ pub fn install(app: &mut App, test_name: &str) -> Result<(), String> {
         "close-after-one-second" => {
             screenshots::install(app)?;
             close_after_one_second::install(app);
+            Ok(())
+        }
+        "player-wall-collision" => {
+            player_wall_collision::install(app);
             Ok(())
         }
         _ => Err(format!(
