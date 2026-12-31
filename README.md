@@ -11,6 +11,18 @@ cargo build
 cargo run
 ```
 
+## Run the tile viewer
+
+The tile viewer is a separate Bevy program. It opens a window with a randomly
+colored grid of 5x5 to 10x10 cells, plus Reset and zoom controls:
+
+```powershell
+cargo run --bin tile_viewer
+```
+
+Each cell starts at about 10 pixels wide. Reset generates a new grid and cell
+colors; the zoom buttons scale the cells.
+
 ## Run an integration scenario
 
 Integration scenarios are available in debug desktop builds by passing
