@@ -9,7 +9,7 @@ use crate::{
 };
 
 const ENEMY_SPAWN_RADIUS: f32 = 20.0;
-const CHECKERBOARD_HALF_EXTENT: i32 = 32;
+const OUTSIDE_BACKGROUND_MARGIN: f32 = 64.0;
 const MAP_WIDTH: i32 = 20;
 const MAP_HEIGHT: i32 = 20;
 
@@ -24,10 +24,15 @@ pub enum LevelName {
 pub struct Wall;
 
 #[derive(Component)]
+pub struct FloorTile;
+
+#[derive(Component)]
 pub struct Map {
     pub level: LevelName,
     pub tiles: Vec<IVec2>,
     pub walls: HashMap<IVec2, Entity>,
+    pub floor_tiles: HashMap<IVec2, Entity>,
+    outside_background: Option<Entity>,
 }
 
 impl Map {
@@ -40,6 +45,8 @@ impl Map {
             level: LevelName::Level1,
             tiles,
             walls: HashMap::new(),
+            floor_tiles: HashMap::new(),
+            outside_background: None,
         }
     }
 
@@ -60,6 +67,9 @@ pub fn delete_walls(commands: &mut Commands, map: &mut Map, coordinates: Vec<IVe
 
 fn sync_walls(commands: &mut Commands, map: &mut Map) {
     let tile_positions: HashSet<_> = map.tiles.iter().copied().collect();
+    sync_outside_background(commands, map, &tile_positions);
+    sync_floor_tiles(commands, map, &tile_positions);
+
     let mut wall_positions = HashSet::new();
     for tile in &map.tiles {
         for y in -1..=1 {
@@ -110,6 +120,85 @@ fn sync_walls(commands: &mut Commands, map: &mut Map) {
     }
 }
 
+fn sync_outside_background(
+    commands: &mut Commands,
+    map: &mut Map,
+    tile_positions: &HashSet<IVec2>,
+) {
+    if tile_positions.is_empty() {
+        if let Some(background) = map.outside_background.take() {
+            commands.entity(background).despawn();
+        }
+        return;
+    }
+
+    let Some(min_x) = tile_positions.iter().map(|position| position.x).min() else {
+        return;
+    };
+    let Some(max_x) = tile_positions.iter().map(|position| position.x).max() else {
+        return;
+    };
+    let Some(min_y) = tile_positions.iter().map(|position| position.y).min() else {
+        return;
+    };
+    let Some(max_y) = tile_positions.iter().map(|position| position.y).max() else {
+        return;
+    };
+
+    let size = Vec2::new(
+        max_x as f32 - min_x as f32 + 1.0 + OUTSIDE_BACKGROUND_MARGIN * 2.0,
+        max_y as f32 - min_y as f32 + 1.0 + OUTSIDE_BACKGROUND_MARGIN * 2.0,
+    );
+    let transform = Transform::from_xyz(
+        (min_x as f32 + max_x as f32) * 0.5,
+        (min_y as f32 + max_y as f32) * 0.5,
+        -2.0,
+    );
+    let sprite = Sprite::from_color(Color::srgb(0.0, 0.0, 1.0), size);
+
+    if let Some(background) = map.outside_background {
+        commands.entity(background).insert((sprite, transform));
+    } else {
+        map.outside_background = Some(commands.spawn((sprite, transform)).id());
+    }
+}
+
+fn sync_floor_tiles(commands: &mut Commands, map: &mut Map, tile_positions: &HashSet<IVec2>) {
+    let obsolete_tiles: Vec<_> = map
+        .floor_tiles
+        .iter()
+        .filter_map(|(position, entity)| {
+            (!tile_positions.contains(position)).then_some((*position, *entity))
+        })
+        .collect();
+
+    for (position, entity) in obsolete_tiles {
+        map.floor_tiles.remove(&position);
+        commands.entity(entity).despawn();
+    }
+
+    for position in tile_positions {
+        if map.floor_tiles.contains_key(position) {
+            continue;
+        }
+
+        let color = if (position.x + position.y).rem_euclid(2) == 0 {
+            Color::srgb(0.16, 0.16, 0.18)
+        } else {
+            Color::srgb(0.22, 0.22, 0.24)
+        };
+
+        let entity = commands
+            .spawn((
+                FloorTile,
+                Sprite::from_color(color, Vec2::ONE),
+                Transform::from_xyz(position.x as f32, position.y as f32, -1.0),
+            ))
+            .id();
+        map.floor_tiles.insert(*position, entity);
+    }
+}
+
 #[derive(Component)]
 pub struct Spawner {
     enemy_bucket: u32,
@@ -125,25 +214,7 @@ pub fn init(commands: &mut Commands, player_health: f32) {
     let mut map = Map::new();
     map.generate_walls(commands);
     commands.spawn(map);
-    spawn_debug_checkerboard(commands);
     crate::player::init(commands, Vec2::new(0.0, 0.0), player_health);
-}
-
-fn spawn_debug_checkerboard(commands: &mut Commands) {
-    for y in -CHECKERBOARD_HALF_EXTENT..CHECKERBOARD_HALF_EXTENT {
-        for x in -CHECKERBOARD_HALF_EXTENT..CHECKERBOARD_HALF_EXTENT {
-            let color = if (x + y).rem_euclid(2) == 0 {
-                Color::srgb(0.16, 0.16, 0.18)
-            } else {
-                Color::srgb(0.22, 0.22, 0.24)
-            };
-
-            commands.spawn((
-                Sprite::from_color(color, Vec2::ONE),
-                Transform::from_xyz(x as f32, y as f32, -1.0),
-            ));
-        }
-    }
 }
 
 impl Spawner {

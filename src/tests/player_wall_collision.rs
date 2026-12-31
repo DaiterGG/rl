@@ -1,4 +1,5 @@
 use bevy::{app::AppExit, prelude::*};
+use std::collections::HashSet;
 
 use crate::{
     hitbox::Hitbox,
@@ -48,6 +49,12 @@ fn setup_test(
         .flat_map(|y| (-BOX_HALF_EXTENT..=BOX_HALF_EXTENT).map(move |x| IVec2::new(x, y)))
         .collect();
     map.generate_walls(&mut commands);
+    let expected_floor_tiles: HashSet<_> = map.tiles.iter().copied().collect();
+    let actual_floor_tiles: HashSet<_> = map.floor_tiles.keys().copied().collect();
+    assert_eq!(
+        actual_floor_tiles, expected_floor_tiles,
+        "Floor tiles should match the playable area after recalculating walls"
+    );
 
     let (mut transform, mut velocity) = players.single_mut().expect("Expected exactly one Player");
     transform.translation = Vec2::ZERO.extend(0.0);
