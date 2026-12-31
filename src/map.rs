@@ -54,13 +54,24 @@ impl Map {
 }
 
 pub fn delete_walls(commands: &mut Commands, map: &mut Map, coordinates: Vec<IVec2>) {
+    let mut tile_positions: HashSet<_> = map.tiles.iter().copied().collect();
+    let mut changed_tiles = HashSet::new();
+
     for coordinate in coordinates {
-        if !map.tiles.contains(&coordinate) {
+        if tile_positions.insert(coordinate) {
             map.tiles.push(coordinate);
+            changed_tiles.insert(coordinate);
         }
     }
 
-    sync_walls(commands, map);
+    if changed_tiles.is_empty() {
+        return;
+    }
+
+    for position in &changed_tiles {
+        spawn_floor_tile(commands, map, *position);
+    }
+    sync_walls_near_tiles(commands, map, &tile_positions, &changed_tiles);
 }
 
 fn sync_walls(commands: &mut Commands, map: &mut Map) {
@@ -97,24 +108,59 @@ fn sync_walls(commands: &mut Commands, map: &mut Map) {
     }
 
     for position in wall_positions {
-        if map.walls.contains_key(&position) {
-            continue;
-        }
-
-        let entity = commands
-            .spawn((
-                Wall,
-                Sprite::from_color(Color::srgb(0.0, 0.0, 1.0), Vec2::ONE),
-                Transform::from_xyz(position.x as f32, position.y as f32, 0.0),
-                Hitbox {
-                    kind: CollisionType::Wall,
-                    shape: CollisionShape::Rectangle { size: Vec2::ONE },
-                    offset: Vec2::ZERO,
-                },
-            ))
-            .id();
-        map.walls.insert(position, entity);
+        spawn_wall(commands, map, position);
     }
+}
+
+fn sync_walls_near_tiles(
+    commands: &mut Commands,
+    map: &mut Map,
+    tile_positions: &HashSet<IVec2>,
+    changed_tiles: &HashSet<IVec2>,
+) {
+    let mut buffered_wall_positions = HashSet::new();
+    for tile in changed_tiles {
+        for y in -1..=1 {
+            for x in -1..=1 {
+                buffered_wall_positions.insert(*tile + IVec2::new(x, y));
+            }
+        }
+    }
+
+    for position in buffered_wall_positions {
+        let should_be_wall = !tile_positions.contains(&position)
+            && (-1..=1).any(|y| {
+                (-1..=1).any(|x| {
+                    (x != 0 || y != 0) && tile_positions.contains(&(position + IVec2::new(x, y)))
+                })
+            });
+
+        if should_be_wall {
+            spawn_wall(commands, map, position);
+        } else if let Some(entity) = map.walls.remove(&position) {
+            commands.entity(entity).despawn();
+        }
+    }
+}
+
+fn spawn_wall(commands: &mut Commands, map: &mut Map, position: IVec2) {
+    if map.walls.contains_key(&position) {
+        return;
+    }
+
+    let entity = commands
+        .spawn((
+            Wall,
+            Sprite::from_color(Color::srgb(0.0, 0.0, 1.0), Vec2::ONE),
+            Transform::from_xyz(position.x as f32, position.y as f32, 0.0),
+            Hitbox {
+                kind: CollisionType::Wall,
+                shape: CollisionShape::Rectangle { size: Vec2::ONE },
+                offset: Vec2::ZERO,
+            },
+        ))
+        .id();
+    map.walls.insert(position, entity);
 }
 
 fn spawn_outside_background(commands: &mut Commands) {
@@ -148,25 +194,29 @@ fn sync_floor_tiles(commands: &mut Commands, map: &mut Map, tile_positions: &Has
     }
 
     for position in tile_positions {
-        if map.floor_tiles.contains_key(position) {
-            continue;
-        }
-
-        let color = if (position.x + position.y).rem_euclid(2) == 0 {
-            Color::srgb(0.16, 0.16, 0.18)
-        } else {
-            Color::srgb(0.22, 0.22, 0.24)
-        };
-
-        let entity = commands
-            .spawn((
-                FloorTile,
-                Sprite::from_color(color, Vec2::ONE),
-                Transform::from_xyz(position.x as f32, position.y as f32, -1.0),
-            ))
-            .id();
-        map.floor_tiles.insert(*position, entity);
+        spawn_floor_tile(commands, map, *position);
     }
+}
+
+fn spawn_floor_tile(commands: &mut Commands, map: &mut Map, position: IVec2) {
+    if map.floor_tiles.contains_key(&position) {
+        return;
+    }
+
+    let color = if (position.x + position.y).rem_euclid(2) == 0 {
+        Color::srgb(0.16, 0.16, 0.18)
+    } else {
+        Color::srgb(0.22, 0.22, 0.24)
+    };
+
+    let entity = commands
+        .spawn((
+            FloorTile,
+            Sprite::from_color(color, Vec2::ONE),
+            Transform::from_xyz(position.x as f32, position.y as f32, -1.0),
+        ))
+        .id();
+    map.floor_tiles.insert(position, entity);
 }
 
 #[derive(Component)]
