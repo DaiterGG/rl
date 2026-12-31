@@ -42,11 +42,6 @@ impl Default for Gun {
 }
 
 impl Gun {
-    fn apply_modifier_state(&mut self, modifier_state: ModifierState) {
-        self.shot_delay += modifier_state.shot_delay;
-        self.reload_delay += modifier_state.reload_delay;
-    }
-
     pub fn shoot(
         &mut self,
         commands: &mut Commands,
@@ -79,7 +74,7 @@ impl Gun {
 
             if let Ok(bullet) = bullets.get(*item) {
                 let mut bullet = *bullet;
-                bullet.stats = bullet.stats + modifier_state;
+                bullet.apply_modifier_state(modifier_state);
                 bullet::spawn(
                     commands,
                     bullet,
@@ -88,7 +83,6 @@ impl Gun {
                 );
                 self.shot_delay = SHOT_DELAY_SECONDS;
                 fire -= 1;
-                self.apply_modifier_state(modifier_state);
             } else if let Ok(modifier) = modifiers.get(*item) {
                 modifier_state = modifier_state + modifier.state;
             } else {
