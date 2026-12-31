@@ -38,7 +38,8 @@ fn main() {
     };
 
     let mut app = App::new();
-    app.insert_resource(ClearColor(Color::BLACK))
+    app.insert_resource(Time::<Fixed>::from_hz(100.0))
+        .insert_resource(ClearColor(Color::BLACK))
         .init_resource::<debug::DebugUi>()
         .init_resource::<tuning::TuningValues>()
         .add_plugins(debug::TuningUiPlugin)
