@@ -27,6 +27,7 @@ pub struct Gun {
     pub next_slot: usize,
     pub shot_delay: f32,
     pub reload_delay: f32,
+    pub base_reload_delay: f32,
 }
 
 impl Default for Gun {
@@ -37,6 +38,7 @@ impl Default for Gun {
             next_slot: 0,
             shot_delay: 200.0,
             reload_delay: 1500.0,
+            base_reload_delay: 1500.0,
         }
     }
 }
@@ -81,18 +83,16 @@ impl Gun {
                     position,
                     direction * bullet.stats.base_velocity.length(),
                 );
-                self.shot_delay = SHOT_DELAY_SECONDS;
+                self.shot_delay = SHOT_DELAY_SECONDS + bullet.stats.shot_delay;
+                self.reload_delay = self.base_reload_delay + bullet.stats.reload_delay;
                 fire -= 1;
-                //TODO: apply delays from the bullet
-            }
-            if let Ok(modifier) = modifiers.get(*item) {
+            } else if let Ok(modifier) = modifiers.get(*item) {
                 modifier_state = modifier_state + modifier.state;
             } else {
-                todo!("")
+                panic!("A gun inventory item should be an InventoryBullet or Modifier");
             }
             self.next_slot = current_slot + 1;
         }
-        // TODO: apply any delay modifier state
         if self.next_slot >= inventory_length {
             self.next_slot = 0;
         }

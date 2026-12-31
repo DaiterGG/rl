@@ -13,6 +13,7 @@ pub fn assemble(kind: GunKind) -> (Gun, Inventory) {
                 bullet: InventoryBullet::from_kind(BulletKind::Bullet44),
                 shot_delay: 300.0,
                 reload_delay: 2.0,
+                base_reload_delay: 2.0,
                 ..Gun::default()
             },
             Inventory::with_capacity(6),
@@ -23,6 +24,7 @@ pub fn assemble(kind: GunKind) -> (Gun, Inventory) {
                 bullet: InventoryBullet::from_kind(BulletKind::Bullet44),
                 shot_delay: 200.0,
                 reload_delay: 1500.0,
+                base_reload_delay: 1500.0,
                 ..Gun::default()
             },
             Inventory::with_capacity(12),
@@ -33,6 +35,7 @@ pub fn assemble(kind: GunKind) -> (Gun, Inventory) {
                 bullet: InventoryBullet::from_kind(BulletKind::Bullet9),
                 shot_delay: 50.0,
                 reload_delay: 3000.0,
+                base_reload_delay: 3000.0,
                 ..Gun::default()
             },
             Inventory::with_capacity(25),
