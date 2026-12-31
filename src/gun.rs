@@ -42,6 +42,11 @@ impl Default for Gun {
 }
 
 impl Gun {
+    fn apply_modifier_state(&mut self, modifier_state: ModifierState) {
+        self.shot_delay += modifier_state.shot_delay;
+        self.reload_delay += modifier_state.reload_delay;
+    }
+
     pub fn shoot(
         &mut self,
         commands: &mut Commands,
@@ -83,19 +88,16 @@ impl Gun {
                 );
                 self.shot_delay = SHOT_DELAY_SECONDS;
                 fire -= 1;
-            }
-            if let Ok(modifier) = modifiers.get(*item) {
+                self.apply_modifier_state(modifier_state);
+            } else if let Ok(modifier) = modifiers.get(*item) {
                 modifier_state = modifier_state + modifier.state;
             } else {
                 todo!("")
             }
             self.next_slot = current_slot + 1;
         }
-        // TODO: apply any modifier state
         if self.next_slot >= inventory_length {
             self.next_slot = 0;
-            self.shot_delay = 
-            self.reload_delay = 
         }
     }
 }
