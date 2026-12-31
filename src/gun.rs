@@ -103,8 +103,8 @@ impl Gun {
     }
 
     fn apply_delays(&mut self, modifier_state: ModifierState) {
-        self.shot_timer = modifier_state.shot_delay.max(0.0);
-        self.reload_timer = modifier_state.reload_delay.max(0.0);
+        self.shot_timer += modifier_state.shot_delay.max(0.0);
+        self.reload_timer += modifier_state.reload_delay.max(0.0);
     }
 }
 
