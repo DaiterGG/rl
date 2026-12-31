@@ -52,9 +52,6 @@ impl Gun {
         modifiers: &Query<&Modifier>,
     ) {
         let direction = (target - position).normalize_or_zero();
-        if self.reload_timer <= 0.0 {
-            self.reloading = false;
-        }
         if self.reloading || self.shot_timer > 0.0 || direction == Vec2::ZERO {
             return;
         }
@@ -129,7 +126,9 @@ pub fn update(
             .expect("An occupied inventory slot should reference a Gun");
 
         gun.shot_timer = (gun.shot_timer - delta_seconds).max(0.0);
-        gun.reload_timer = (gun.reload_timer - delta_seconds).max(0.0);
+        if gun.reloading {
+            gun.reload_timer = (gun.reload_timer - delta_seconds).max(0.0);
+        }
         if gun.reload_timer == 0.0 {
             gun.reloading = false;
         }

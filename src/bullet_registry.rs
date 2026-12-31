@@ -16,21 +16,21 @@ pub fn base_stats(kind: BulletKind) -> ModifierState {
             base_velocity: Vec2::new(0.0, 10.0),
             hitbox_size: Vec2::new(0.25, 0.25),
             shot_delay: 0.2,
-            reload_delay: 1.5,
+            reload_delay: 0.1,
         },
         BulletKind::Bullet55 => ModifierState {
             base_damage: 1.0,
             base_velocity: Vec2::new(0.0, 10.0),
             hitbox_size: Vec2::new(0.25, 0.25),
             shot_delay: 0.2,
-            reload_delay: 1.5,
+            reload_delay: 0.1,
         },
         BulletKind::Bullet9 => ModifierState {
             base_damage: 1.0,
             base_velocity: Vec2::new(0.0, 10.0),
             hitbox_size: Vec2::new(0.25, 0.25),
             shot_delay: 0.05,
-            reload_delay: 3.0,
+            reload_delay: 0.1,
         },
     }
 }
