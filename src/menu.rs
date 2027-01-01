@@ -9,13 +9,13 @@ use crate::{
 };
 
 #[derive(Component)]
-struct MenuRoot;
+pub struct MenuRoot;
 
 #[derive(Component)]
-struct ResumeButton;
+pub struct ResumeButton;
 
 #[derive(Component)]
-struct MainMenuButton;
+pub struct MainMenuButton;
 
 pub fn spawn_menu(mut commands: Commands, current_state: Res<State<GameState>>) {
     commands
