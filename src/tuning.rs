@@ -62,6 +62,7 @@ impl TuningValues {
     }
 
     pub fn set(&mut self, id: TuningId, value: f32) {
+        // Clamp only values that require bounds to prevent Rust panics; never clamp any other tuning values.
         match id {
             TuningId::PlayerSpeed => self.player_speed = value,
             TuningId::PlayerHealth => self.player_health = value,
