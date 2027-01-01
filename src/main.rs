@@ -1,7 +1,4 @@
-use bevy::{
-    prelude::*,
-    ui_widgets::{Activate, Button},
-};
+use bevy::prelude::*;
 
 mod bullet;
 mod bullet_registry;
@@ -17,6 +14,7 @@ mod hitbox;
 mod input_events;
 mod inventory;
 mod map;
+mod menu;
 mod modifier;
 mod movement;
 mod player;
@@ -55,10 +53,10 @@ fn main() {
         }))
         .add_plugins(input_events::InputEventsPlugin)
         .init_state::<game_state::GameState>()
-        .add_observer(on_start_button_activated)
+        .add_observer(menu::on_start_button_activated)
         .add_systems(Startup, (camera::spawn_camera, init_game_world))
-        .add_systems(OnEnter(game_state::GameState::MainMenu), spawn_menu)
-        .add_systems(OnExit(game_state::GameState::MainMenu), despawn_menu)
+        .add_systems(OnEnter(game_state::GameState::MainMenu), menu::spawn_menu)
+        .add_systems(OnExit(game_state::GameState::MainMenu), menu::despawn_menu)
         .add_systems(
             FixedUpdate,
             map::update.run_if(in_state(game_state::GameState::GameCombat)),
@@ -102,59 +100,4 @@ fn main() {
 
 fn init_game_world(mut commands: Commands, tuning: Res<tuning::TuningValues>) {
     map::init(&mut commands, tuning.get(tuning::TuningId::PlayerHealth));
-}
-
-fn spawn_menu(mut commands: Commands) {
-    commands.spawn((
-        Name::new("menu"),
-        MenuRoot,
-        Node {
-            width: Val::Percent(100.0),
-            height: Val::Percent(100.0),
-            justify_content: JustifyContent::Center,
-            align_items: AlignItems::Center,
-            ..default()
-        },
-        children![(
-            Button,
-            StartButton,
-            Node {
-                width: Val::Px(180.0),
-                height: Val::Px(60.0),
-                justify_content: JustifyContent::Center,
-                align_items: AlignItems::Center,
-                ..default()
-            },
-            BackgroundColor(Color::srgb(0.15, 0.25, 0.4)),
-            children![(
-                Text::new("Resume"),
-                TextFont::from_font_size(24.0),
-                TextColor(Color::WHITE)
-            )]
-        )],
-    ));
-}
-
-#[derive(Component)]
-struct MenuRoot;
-
-#[derive(Component)]
-struct StartButton;
-
-fn on_start_button_activated(
-    activate: On<Activate>,
-    start_buttons: Query<(), With<StartButton>>,
-    mut next_state: ResMut<NextState<game_state::GameState>>,
-) {
-    if start_buttons.get(activate.entity).is_err() {
-        return;
-    }
-
-    next_state.set(game_state::GameState::GameCombat);
-}
-
-fn despawn_menu(mut commands: Commands, menus: Query<Entity, With<MenuRoot>>) {
-    for menu in &menus {
-        commands.entity(menu).despawn();
-    }
 }
