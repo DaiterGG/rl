@@ -17,7 +17,7 @@ pub struct MovementIndicator {
 }
 
 #[derive(Component)]
-struct MovementIndicatorVisual;
+pub(crate) struct MovementIndicatorVisual;
 
 impl Default for MovementIndicator {
     fn default() -> Self {
