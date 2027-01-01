@@ -77,7 +77,11 @@ fn main() {
         )
         .add_systems(
             Update,
-            (camera::follow_player, debug::draw_hitboxes)
+            (
+                camera::follow_player,
+                debug::draw_hitboxes,
+                player::draw_movement_indicator,
+            )
                 .chain()
                 .run_if(in_state(game_state::GameState::GameCombat)),
         );
