@@ -171,15 +171,10 @@ pub(super) fn update_float_tuning_inputs(
     }
 }
 
-pub(super) fn drag_value_delta(delta_x: f32, elapsed_secs: f32, screen_width: f32) -> f32 {
-    const DRAG_VALUE_PER_PIXEL_PER_SECOND: f32 = 0.0001;
-    const DRAG_VALUE_PER_SCREEN_PER_SECOND: f32 = 10_000.0;
+pub(super) fn drag_value_delta(delta_x: f32, shift_pressed: bool, control_pressed: bool) -> f32 {
+    const DRAG_VALUE_PER_PIXEL: f32 = 0.01;
 
-    let elapsed_secs = elapsed_secs.max(0.001);
-    let speed = delta_x.abs() / elapsed_secs;
-    let screen_width = screen_width.max(2.0);
-    let exponent = (DRAG_VALUE_PER_SCREEN_PER_SECOND / DRAG_VALUE_PER_PIXEL_PER_SECOND).ln()
-        / screen_width.ln();
-
-    delta_x.signum() * DRAG_VALUE_PER_PIXEL_PER_SECOND * speed.powf(exponent) * elapsed_secs
+    let shift_multiplier = if shift_pressed { 0.1 } else { 1.0 };
+    let control_multiplier = if control_pressed { 10.0 } else { 1.0 };
+    delta_x * DRAG_VALUE_PER_PIXEL * shift_multiplier * control_multiplier
 }

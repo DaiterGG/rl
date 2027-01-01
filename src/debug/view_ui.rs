@@ -402,9 +402,9 @@ fn toggle_animation_editor_on_activate(
 fn drag_animation_tuning_values(
     debug_ui: Res<DebugUi>,
     mouse: Res<ButtonInput<MouseButton>>,
+    keys: Res<ButtonInput<KeyCode>>,
     mut mouse_motion: MessageReader<MouseMotion>,
     windows: Query<&Window>,
-    time: Res<Time>,
     fields: Query<(&Hovered, Has<Pressed>, &FloatTuningDragHandle)>,
     mut input_focus: ResMut<InputFocus>,
     mut drag: Local<AnimationDragState>,
@@ -442,8 +442,11 @@ fn drag_animation_tuning_values(
     {
         let delta_x = motion_delta.x / window.scale_factor();
         if delta_x != 0.0 {
-            let value =
-                tuning.get(id) + drag_value_delta(delta_x, time.delta_secs(), window.width());
+            let shift_pressed =
+                keys.pressed(KeyCode::ShiftLeft) || keys.pressed(KeyCode::ShiftRight);
+            let control_pressed =
+                keys.pressed(KeyCode::ControlLeft) || keys.pressed(KeyCode::ControlRight);
+            let value = tuning.get(id) + drag_value_delta(delta_x, shift_pressed, control_pressed);
             tuning.set(id, value);
         }
     }

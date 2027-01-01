@@ -190,9 +190,9 @@ fn update_entries(
 fn drag_values(
     debug_ui: Res<DebugUi>,
     mouse: Res<ButtonInput<MouseButton>>,
+    keys: Res<ButtonInput<KeyCode>>,
     mut mouse_motion: MessageReader<MouseMotion>,
     mut windows: Query<&mut Window>,
-    time: Res<Time>,
     fields: Query<(&Hovered, Has<Pressed>, &FloatTuningDragHandle)>,
     mut input_focus: ResMut<InputFocus>,
     mut drag: ResMut<DragState>,
@@ -240,8 +240,11 @@ fn drag_values(
         let cursor = previous_cursor + delta;
         let delta_x = delta.x;
         if delta_x != 0.0 {
-            let value =
-                tuning.get(id) + drag_value_delta(delta_x, time.delta_secs(), window.width());
+            let shift_pressed =
+                keys.pressed(KeyCode::ShiftLeft) || keys.pressed(KeyCode::ShiftRight);
+            let control_pressed =
+                keys.pressed(KeyCode::ControlLeft) || keys.pressed(KeyCode::ControlRight);
+            let value = tuning.get(id) + drag_value_delta(delta_x, shift_pressed, control_pressed);
             tuning.set(id, value);
         }
         #[cfg(not(target_arch = "wasm32"))]
@@ -289,11 +292,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn drag_sensitivity_matches_slow_and_screen_per_second_targets() {
-        let screen_width = 1920.0;
-        assert!((drag_value_delta(1.0, 1.0, screen_width) - 0.0001).abs() < 0.000001);
-        assert!((drag_value_delta(screen_width, 1.0, screen_width) - 10_000.0).abs() < 0.1);
-        assert!((drag_value_delta(-screen_width, 1.0, screen_width) + 10_000.0).abs() < 0.1);
+    fn drag_delta_is_distance_based_with_modifier_sensitivity() {
+        assert_eq!(drag_value_delta(100.0, false, false), 1.0);
+        assert_eq!(drag_value_delta(100.0, true, false), 0.1);
+        assert_eq!(drag_value_delta(100.0, false, true), 10.0);
+        assert_eq!(drag_value_delta(100.0, true, true), 1.0);
+        assert_eq!(drag_value_delta(-100.0, false, false), -1.0);
     }
 
     #[cfg(not(target_arch = "wasm32"))]
