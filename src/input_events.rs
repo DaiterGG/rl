@@ -7,6 +7,7 @@ use crate::{debug::DebugUi, map::Map};
 #[derive(Clone, Copy, Debug, Hash, PartialEq, Eq)]
 pub enum InputAction {
     ToggleDebugUi,
+    OpenPauseMenu,
     MoveUp,
     MoveDown,
     MoveLeft,
@@ -15,8 +16,9 @@ pub enum InputAction {
 }
 
 impl InputAction {
-    const ALL: [Self; 6] = [
+    const ALL: [Self; 7] = [
         Self::ToggleDebugUi,
+        Self::OpenPauseMenu,
         Self::MoveUp,
         Self::MoveDown,
         Self::MoveLeft,
@@ -25,7 +27,7 @@ impl InputAction {
     ];
 
     fn is_ui_only(self) -> bool {
-        matches!(self, Self::ToggleDebugUi)
+        matches!(self, Self::ToggleDebugUi | Self::OpenPauseMenu)
     }
 }
 
@@ -79,6 +81,10 @@ impl Default for InputBindings {
     fn default() -> Self {
         let bindings = HashMap::from([
             (InputBinding::Key(KeyCode::F2), InputAction::ToggleDebugUi),
+            (
+                InputBinding::Key(KeyCode::Escape),
+                InputAction::OpenPauseMenu,
+            ),
             (InputBinding::Key(KeyCode::KeyW), InputAction::MoveUp),
             (InputBinding::Key(KeyCode::ArrowUp), InputAction::MoveUp),
             (InputBinding::Key(KeyCode::KeyS), InputAction::MoveDown),
@@ -408,5 +414,16 @@ mod tests {
             app.world().resource::<ObservedTransitions>().0,
             [InputAction::MoveRight]
         );
+    }
+
+    #[test]
+    fn escape_is_bound_to_the_ui_pause_action() {
+        let bindings = InputBindings::default();
+
+        assert_eq!(
+            bindings.bindings.get(&InputBinding::Key(KeyCode::Escape)),
+            Some(&InputAction::OpenPauseMenu)
+        );
+        assert!(InputAction::OpenPauseMenu.is_ui_only());
     }
 }

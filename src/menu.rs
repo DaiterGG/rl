@@ -3,18 +3,22 @@ use bevy::{
     ui_widgets::{Activate, Button},
 };
 
-use crate::game_state::GameState;
+use crate::{
+    game_state::GameState,
+    input_events::{InputAction, InputPhase, InputTransition},
+};
 
 #[derive(Component)]
 struct MenuRoot;
 
 #[derive(Component)]
-struct StartButton;
+struct ResumeButton;
 
 pub fn spawn_menu(mut commands: Commands) {
     commands.spawn((
         Name::new("menu"),
         MenuRoot,
+        GlobalZIndex(200),
         Node {
             width: Val::Percent(100.0),
             height: Val::Percent(100.0),
@@ -24,7 +28,7 @@ pub fn spawn_menu(mut commands: Commands) {
         },
         children![(
             Button,
-            StartButton,
+            ResumeButton,
             Node {
                 width: Val::Px(180.0),
                 height: Val::Px(60.0),
@@ -42,16 +46,29 @@ pub fn spawn_menu(mut commands: Commands) {
     ));
 }
 
-pub fn on_start_button_activated(
+pub fn on_resume_button_activated(
     activate: On<Activate>,
-    start_buttons: Query<(), With<StartButton>>,
+    resume_buttons: Query<(), With<ResumeButton>>,
     mut next_state: ResMut<NextState<GameState>>,
 ) {
-    if start_buttons.get(activate.entity).is_err() {
+    if resume_buttons.get(activate.entity).is_err() {
         return;
     }
 
     next_state.set(GameState::GameCombat);
+}
+
+pub fn open_pause_menu_on_input(
+    transition: On<InputTransition>,
+    current_state: Res<State<GameState>>,
+    mut next_state: ResMut<NextState<GameState>>,
+) {
+    if transition.action == InputAction::OpenPauseMenu
+        && transition.phase == InputPhase::Pressed
+        && *current_state.get() == GameState::GameCombat
+    {
+        next_state.set(GameState::PauseMenu);
+    }
 }
 
 pub fn despawn_menu(mut commands: Commands, menus: Query<Entity, With<MenuRoot>>) {
