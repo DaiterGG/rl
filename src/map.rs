@@ -8,10 +8,10 @@ use crate::{
     hitbox::{CollisionShape, Hitbox},
 };
 
-const ENEMY_SPAWN_RADIUS: f32 = 20.0;
 const OUTSIDE_BACKGROUND_MARGIN: f32 = 64.0;
 const PLAYABLE_MIN: IVec2 = IVec2::new(0, 0);
 const PLAYABLE_MAX: IVec2 = IVec2::new(19, 19);
+const MIN_ENEMY_SPAWN_DISTANCE: f32 = 2.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LevelName {
@@ -267,6 +267,8 @@ pub fn update(
     mut commands: Commands,
     mut spawners: Query<&mut Spawner>,
     players: Query<&Transform, With<crate::player::Player>>,
+    enemies: Query<&Transform, (With<crate::enemy::Enemy>, Without<crate::player::Player>)>,
+    maps: Query<&Map>,
 ) {
     let mut spawners = spawners.iter_mut();
     let Some(mut spawner) = spawners.next() else {
@@ -288,16 +290,51 @@ pub fn update(
         "Expected at most one Player component, found multiple"
     );
 
-    if let Some(kind) = spawner.take_pending_enemy() {
-        let angle = rand::random_range(0.0..std::f32::consts::TAU);
-        let radius = ENEMY_SPAWN_RADIUS * rand::random::<f32>().sqrt();
-        let offset = Vec2::new(angle.cos(), angle.sin()) * radius;
-        crate::enemy::spawn(
-            &mut commands,
-            kind,
-            player_position.translation.truncate() + offset,
-        );
+    let mut maps = maps.iter();
+    let Some(map) = maps.next() else {
+        return;
+    };
+
+    assert!(
+        maps.next().is_none(),
+        "Expected at most one Map component, found multiple"
+    );
+
+    let available_tiles = available_spawn_tiles(
+        map,
+        player_position.translation.truncate(),
+        enemies
+            .iter()
+            .map(|transform| transform.translation.truncate()),
+    );
+    if available_tiles.is_empty() {
+        return;
     }
+
+    if let Some(kind) = spawner.take_pending_enemy() {
+        let tile = available_tiles[rand::random_range(0..available_tiles.len())];
+        crate::enemy::spawn(&mut commands, kind, tile.as_vec2());
+    }
+}
+
+fn available_spawn_tiles(
+    map: &Map,
+    player_position: Vec2,
+    enemy_positions: impl Iterator<Item = Vec2>,
+) -> Vec<IVec2> {
+    let occupied_tiles: HashSet<_> = enemy_positions
+        .map(|position| IVec2::new(position.x.round() as i32, position.y.round() as i32))
+        .collect();
+    let minimum_distance_squared = MIN_ENEMY_SPAWN_DISTANCE.powi(2);
+
+    map.tile_positions
+        .iter()
+        .copied()
+        .filter(|tile| {
+            !occupied_tiles.contains(tile)
+                && tile.as_vec2().distance_squared(player_position) >= minimum_distance_squared
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -314,6 +351,22 @@ mod tests {
     struct WallUnderTest {
         entity: Entity,
         initial_count: usize,
+    }
+
+    #[test]
+    fn enemy_spawn_tiles_are_free_and_at_least_two_tiles_from_player() {
+        let map = Map::from_tiles(vec![
+            IVec2::new(0, 0),
+            IVec2::new(1, 0),
+            IVec2::new(2, 0),
+            IVec2::new(3, 0),
+        ]);
+        let enemy_positions = [Vec2::new(3.0, 0.0)];
+
+        let available =
+            available_spawn_tiles(&map, Vec2::new(0.0, 0.0), enemy_positions.into_iter());
+
+        assert_eq!(available, vec![IVec2::new(2, 0)]);
     }
 
     fn setup_large_map(mut commands: Commands) {
