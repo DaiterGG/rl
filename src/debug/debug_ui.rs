@@ -5,16 +5,31 @@ use crate::hitbox::Hitbox;
 #[derive(Resource)]
 pub struct DebugUi {
     pub panel_open: bool,
+    pub screen: DebugScreen,
     pub hitboxes_enabled: bool,
     pub player_wall_collision_enabled: bool,
+    pub cursor_zoom_enabled: bool,
 }
+
+#[derive(Clone, Copy, Component, Debug, Default, PartialEq, Eq)]
+pub enum DebugScreen {
+    #[default]
+    Tuning,
+    Controls,
+    View,
+}
+
+#[derive(Component)]
+pub struct DebugScreenButton(pub DebugScreen);
 
 impl Default for DebugUi {
     fn default() -> Self {
         Self {
             panel_open: false,
+            screen: DebugScreen::Tuning,
             hitboxes_enabled: false,
             player_wall_collision_enabled: true,
+            cursor_zoom_enabled: false,
         }
     }
 }

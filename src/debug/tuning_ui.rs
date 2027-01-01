@@ -1,5 +1,5 @@
 use bevy::{
-    input::mouse::MouseMotion,
+    input::mouse::{MouseMotion, MouseWheel},
     input_focus::{
         InputFocus,
         tab_navigation::{TabGroup, TabIndex, TabNavigationPlugin},
@@ -12,11 +12,13 @@ use bevy::{
 };
 
 use crate::{
-    debug::DebugUi,
+    debug::{DebugScreen, DebugScreenButton, DebugUi},
     player::Player,
     tuning::{TuningId, TuningValues},
     velocity::Velocity,
 };
+
+use super::spawn_debug_screen_tabs;
 
 const TUNING_ENTRIES: [(TuningId, &str, &str); 3] = [
     (TuningId::PlayerSpeed, "Player speed", "player_speed"),
@@ -32,6 +34,7 @@ pub struct TuningUiPlugin;
 
 impl Plugin for TuningUiPlugin {
     fn build(&self, app: &mut App) {
+        app.add_plugins(super::view_ui::ViewUiPlugin);
         app.init_resource::<DragState>()
             .add_plugins(TabNavigationPlugin)
             .add_systems(Startup, spawn_tuning_panel)
@@ -44,8 +47,10 @@ impl Plugin for TuningUiPlugin {
                     update_hitbox_toggle,
                     update_player_wall_collision_toggle,
                     update_player_velocity,
+                    update_debug_screen_buttons,
                 ),
             )
+            .add_observer(switch_debug_screen_on_activate)
             .add_observer(toggle_hitboxes_on_activate)
             .add_observer(toggle_player_wall_collision_on_activate);
 
@@ -127,6 +132,7 @@ fn spawn_tuning_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                 TextFont::from_font_size(14.0),
                 TextColor(Color::WHITE),
             ));
+            spawn_debug_screen_tabs(panel);
 
             panel
                 .spawn(Node {
@@ -269,6 +275,7 @@ fn spawn_tuning_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                 TextFont::from_font_size(14.0),
                 TextColor(Color::WHITE),
             ));
+            spawn_debug_screen_tabs(panel);
             panel.spawn((
                 Button,
                 Hovered::default(),
@@ -337,13 +344,12 @@ fn sync_panel_visibility(
     mut debug_panels: Query<&mut Node, (With<DebugControlsPanel>, Without<TuningPanel>)>,
     mut input_focus: ResMut<InputFocus>,
 ) {
-    let display = if debug_ui.panel_open {
-        Display::Flex
-    } else {
-        Display::None
-    };
-
     for mut node in &mut tuning_panels {
+        let display = if debug_ui.panel_open && debug_ui.screen == DebugScreen::Tuning {
+            Display::Flex
+        } else {
+            Display::None
+        };
         if node.display != display {
             node.display = display;
             if display == Display::None {
@@ -353,6 +359,11 @@ fn sync_panel_visibility(
     }
 
     for mut node in &mut debug_panels {
+        let display = if debug_ui.panel_open && debug_ui.screen == DebugScreen::Controls {
+            Display::Flex
+        } else {
+            Display::None
+        };
         if node.display != display {
             node.display = display;
         }
@@ -423,7 +434,7 @@ fn drag_values(
         return;
     };
 
-    if !debug_ui.panel_open {
+    if !debug_ui.panel_open || debug_ui.screen != DebugScreen::Tuning {
         finish_drag(&mut drag);
         return;
     }
@@ -557,7 +568,7 @@ fn update_player_velocity(
     players: Query<&Velocity, With<Player>>,
     mut readouts: Query<(&mut Node, &mut Text), With<PlayerVelocityReadout>>,
 ) {
-    let display = if debug_ui.panel_open {
+    let display = if debug_ui.panel_open && debug_ui.screen == DebugScreen::Controls {
         Display::Flex
     } else {
         Display::None
@@ -577,6 +588,32 @@ fn update_player_velocity(
         if text.0 != velocity_text {
             text.0.clone_from(&velocity_text);
         }
+    }
+}
+
+fn update_debug_screen_buttons(
+    debug_ui: Res<DebugUi>,
+    mut buttons: Query<(&DebugScreenButton, &mut BackgroundColor)>,
+) {
+    for (button, mut background) in &mut buttons {
+        let color = if button.0 == debug_ui.screen {
+            Color::srgb(0.16, 0.42, 0.22)
+        } else {
+            Color::srgb(0.2, 0.2, 0.24)
+        };
+        if background.0 != color {
+            background.0 = color;
+        }
+    }
+}
+
+fn switch_debug_screen_on_activate(
+    activate: On<Activate>,
+    buttons: Query<&DebugScreenButton>,
+    mut debug_ui: ResMut<DebugUi>,
+) {
+    if let Ok(button) = buttons.get(activate.entity) {
+        debug_ui.screen = button.0;
     }
 }
 
@@ -657,8 +694,10 @@ mod tests {
             .init_resource::<TuningValues>()
             .init_resource::<InputFocus>()
             .init_resource::<ButtonInput<MouseButton>>()
+            .init_resource::<Time<Virtual>>()
             .init_resource::<Time>()
             .add_message::<MouseMotion>()
+            .add_message::<MouseWheel>()
             .add_plugins(TuningUiPlugin);
 
         app.update();
