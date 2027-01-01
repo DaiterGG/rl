@@ -1,5 +1,5 @@
 use bevy::{
-    input::mouse::{MouseMotion, MouseWheel},
+    input::mouse::MouseMotion,
     input_focus::{
         InputFocus,
         tab_navigation::{TabGroup, TabIndex, TabNavigationPlugin},
@@ -12,10 +12,8 @@ use bevy::{
 };
 
 use crate::{
-    debug::{DebugScreen, DebugScreenButton, DebugUi},
-    player::Player,
+    debug::{DebugScreen, DebugUi},
     tuning::{TuningId, TuningValues},
-    velocity::Velocity,
 };
 
 use super::spawn_debug_screen_tabs;
@@ -34,25 +32,10 @@ pub struct TuningUiPlugin;
 
 impl Plugin for TuningUiPlugin {
     fn build(&self, app: &mut App) {
-        app.add_plugins(super::view_ui::ViewUiPlugin);
         app.init_resource::<DragState>()
             .add_plugins(TabNavigationPlugin)
             .add_systems(Startup, spawn_tuning_panel)
-            .add_systems(
-                Update,
-                (
-                    sync_panel_visibility,
-                    update_entries,
-                    drag_values,
-                    update_hitbox_toggle,
-                    update_player_wall_collision_toggle,
-                    update_player_velocity,
-                    update_debug_screen_buttons,
-                ),
-            )
-            .add_observer(switch_debug_screen_on_activate)
-            .add_observer(toggle_hitboxes_on_activate)
-            .add_observer(toggle_player_wall_collision_on_activate);
+            .add_systems(Update, (sync_panel_visibility, update_entries, drag_values));
 
         #[cfg(not(target_arch = "wasm32"))]
         app.add_observer(save_tuning_on_activate);
@@ -61,12 +44,6 @@ impl Plugin for TuningUiPlugin {
 
 #[derive(Component)]
 struct TuningPanel;
-
-#[derive(Component)]
-struct DebugControlsPanel;
-
-#[derive(Component)]
-struct PlayerVelocityReadout;
 
 #[derive(Component)]
 struct SearchInput;
@@ -82,18 +59,6 @@ struct TuningDragField(TuningId);
 
 #[derive(Component)]
 struct TuningValueInput(TuningId);
-
-#[derive(Component)]
-struct HitboxToggleButton;
-
-#[derive(Component)]
-struct HitboxToggleLabel;
-
-#[derive(Component)]
-struct PlayerWallCollisionToggleButton;
-
-#[derive(Component)]
-struct PlayerWallCollisionToggleLabel;
 
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Component)]
@@ -253,95 +218,11 @@ fn spawn_tuning_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                     });
             }
         });
-
-    commands
-        .spawn((
-            DebugControlsPanel,
-            GlobalZIndex(100),
-            Node {
-                position_type: PositionType::Absolute,
-                right: Val::Px(6.0),
-                top: Val::Px(6.0),
-                width: Val::Px(132.0),
-                flex_direction: FlexDirection::Column,
-                row_gap: Val::Px(3.0),
-                display: Display::None,
-                ..default()
-            },
-        ))
-        .with_children(|panel| {
-            panel.spawn((
-                Text::new("Debug"),
-                TextFont::from_font_size(14.0),
-                TextColor(Color::WHITE),
-            ));
-            spawn_debug_screen_tabs(panel);
-            panel.spawn((
-                Button,
-                Hovered::default(),
-                HitboxToggleButton,
-                Node {
-                    width: Val::Percent(100.0),
-                    height: Val::Px(24.0),
-                    justify_content: JustifyContent::Center,
-                    align_items: AlignItems::Center,
-                    ..default()
-                },
-                BackgroundColor(Color::srgb(0.16, 0.32, 0.22)),
-                children![(
-                    Text::new("Hitboxes: Off"),
-                    HitboxToggleLabel,
-                    TextFont::from_font_size(11.0),
-                    TextColor(Color::WHITE),
-                )],
-            ));
-            panel.spawn((
-                Button,
-                Hovered::default(),
-                PlayerWallCollisionToggleButton,
-                Node {
-                    width: Val::Percent(100.0),
-                    height: Val::Px(24.0),
-                    justify_content: JustifyContent::Center,
-                    align_items: AlignItems::Center,
-                    ..default()
-                },
-                BackgroundColor(Color::srgb(0.16, 0.32, 0.22)),
-                children![(
-                    Text::new("Player Walls: On"),
-                    PlayerWallCollisionToggleLabel,
-                    TextFont::from_font_size(11.0),
-                    TextColor(Color::WHITE),
-                )],
-            ));
-        });
-
-    commands.spawn((
-        PlayerVelocityReadout,
-        GlobalZIndex(100),
-        Node {
-            position_type: PositionType::Absolute,
-            left: Val::Percent(50.0),
-            top: Val::Px(6.0),
-            width: Val::Px(240.0),
-            height: Val::Px(22.0),
-            margin: UiRect::left(Val::Px(-120.0)),
-            justify_content: JustifyContent::Center,
-            align_items: AlignItems::Center,
-            display: Display::None,
-            ..default()
-        },
-        Text::new("Player velocity: --"),
-        TextFont::from_font_size(12.0),
-        TextColor(Color::WHITE),
-        Pickable::IGNORE,
-    ));
 }
 
 fn sync_panel_visibility(
     debug_ui: Res<DebugUi>,
-    mut tuning_panels: Query<&mut Node, (With<TuningPanel>, Without<DebugControlsPanel>)>,
-    mut debug_panels: Query<&mut Node, (With<DebugControlsPanel>, Without<TuningPanel>)>,
+    mut tuning_panels: Query<&mut Node, With<TuningPanel>>,
     mut input_focus: ResMut<InputFocus>,
 ) {
     for mut node in &mut tuning_panels {
@@ -355,17 +236,6 @@ fn sync_panel_visibility(
             if display == Display::None {
                 input_focus.clear();
             }
-        }
-    }
-
-    for mut node in &mut debug_panels {
-        let display = if debug_ui.panel_open && debug_ui.screen == DebugScreen::Controls {
-            Display::Flex
-        } else {
-            Display::None
-        };
-        if node.display != display {
-            node.display = display;
         }
     }
 }
@@ -517,126 +387,6 @@ fn wrap_cursor_at_horizontal_edge(cursor: Vec2, window_width: f32) -> Option<Vec
     }
 }
 
-fn update_hitbox_toggle(
-    debug_ui: Res<DebugUi>,
-    mut labels: Query<&mut Text, With<HitboxToggleLabel>>,
-    mut buttons: Query<&mut BackgroundColor, With<HitboxToggleButton>>,
-) {
-    let (label, color) = if debug_ui.hitboxes_enabled {
-        ("Hitboxes: On", Color::srgb(0.16, 0.42, 0.22))
-    } else {
-        ("Hitboxes: Off", Color::srgb(0.2, 0.2, 0.24))
-    };
-
-    for mut text in &mut labels {
-        if text.0 != label {
-            text.0 = label.to_owned();
-        }
-    }
-    for mut background in &mut buttons {
-        if background.0 != color {
-            background.0 = color;
-        }
-    }
-}
-
-fn update_player_wall_collision_toggle(
-    debug_ui: Res<DebugUi>,
-    mut labels: Query<&mut Text, With<PlayerWallCollisionToggleLabel>>,
-    mut buttons: Query<&mut BackgroundColor, With<PlayerWallCollisionToggleButton>>,
-) {
-    let (label, color) = if debug_ui.player_wall_collision_enabled {
-        ("Player Walls: On", Color::srgb(0.16, 0.42, 0.22))
-    } else {
-        ("Player Walls: Off", Color::srgb(0.2, 0.2, 0.24))
-    };
-
-    for mut text in &mut labels {
-        if text.0 != label {
-            text.0 = label.to_owned();
-        }
-    }
-    for mut background in &mut buttons {
-        if background.0 != color {
-            background.0 = color;
-        }
-    }
-}
-
-fn update_player_velocity(
-    debug_ui: Res<DebugUi>,
-    players: Query<&Velocity, With<Player>>,
-    mut readouts: Query<(&mut Node, &mut Text), With<PlayerVelocityReadout>>,
-) {
-    let display = if debug_ui.panel_open && debug_ui.screen == DebugScreen::Controls {
-        Display::Flex
-    } else {
-        Display::None
-    };
-    let velocity_text = players.single().map_or_else(
-        |_| "Player velocity: unavailable".to_owned(),
-        |velocity| {
-            format!(
-                "Player velocity: x {:.2}, y {:.2}",
-                velocity.0.x, velocity.0.y
-            )
-        },
-    );
-
-    for (mut node, mut text) in &mut readouts {
-        node.display = display;
-        if text.0 != velocity_text {
-            text.0.clone_from(&velocity_text);
-        }
-    }
-}
-
-fn update_debug_screen_buttons(
-    debug_ui: Res<DebugUi>,
-    mut buttons: Query<(&DebugScreenButton, &mut BackgroundColor)>,
-) {
-    for (button, mut background) in &mut buttons {
-        let color = if button.0 == debug_ui.screen {
-            Color::srgb(0.16, 0.42, 0.22)
-        } else {
-            Color::srgb(0.2, 0.2, 0.24)
-        };
-        if background.0 != color {
-            background.0 = color;
-        }
-    }
-}
-
-fn switch_debug_screen_on_activate(
-    activate: On<Activate>,
-    buttons: Query<&DebugScreenButton>,
-    mut debug_ui: ResMut<DebugUi>,
-) {
-    if let Ok(button) = buttons.get(activate.entity) {
-        debug_ui.screen = button.0;
-    }
-}
-
-fn toggle_hitboxes_on_activate(
-    activate: On<Activate>,
-    buttons: Query<(), With<HitboxToggleButton>>,
-    mut debug_ui: ResMut<DebugUi>,
-) {
-    if buttons.get(activate.entity).is_ok() {
-        debug_ui.hitboxes_enabled = !debug_ui.hitboxes_enabled;
-    }
-}
-
-fn toggle_player_wall_collision_on_activate(
-    activate: On<Activate>,
-    buttons: Query<(), With<PlayerWallCollisionToggleButton>>,
-    mut debug_ui: ResMut<DebugUi>,
-) {
-    if buttons.get(activate.entity).is_ok() {
-        debug_ui.player_wall_collision_enabled = !debug_ui.player_wall_collision_enabled;
-    }
-}
-
 #[cfg(not(target_arch = "wasm32"))]
 fn save_tuning_on_activate(
     activate: On<Activate>,
@@ -688,16 +438,14 @@ mod tests {
     }
 
     #[test]
-    fn panel_visibility_systems_initialize_with_disjoint_nodes() {
+    fn tuning_panel_initializes() {
         let mut app = App::new();
         app.init_resource::<DebugUi>()
             .init_resource::<TuningValues>()
             .init_resource::<InputFocus>()
             .init_resource::<ButtonInput<MouseButton>>()
-            .init_resource::<Time<Virtual>>()
             .init_resource::<Time>()
             .add_message::<MouseMotion>()
-            .add_message::<MouseWheel>()
             .add_plugins(TuningUiPlugin);
 
         app.update();

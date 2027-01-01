@@ -1,11 +1,29 @@
-use bevy::{picking::hover::Hovered, prelude::*, ui_widgets::Button};
+use bevy::{
+    picking::hover::Hovered,
+    prelude::*,
+    ui_widgets::{Activate, Button},
+};
 
+mod controls_ui;
 mod debug_ui;
 mod tuning_ui;
 mod view_ui;
 
 pub use debug_ui::{DebugScreen, DebugScreenButton, DebugUi, draw_hitboxes};
-pub use tuning_ui::TuningUiPlugin;
+
+pub struct DebugUiPlugin;
+
+impl bevy::app::Plugin for DebugUiPlugin {
+    fn build(&self, app: &mut App) {
+        app.add_plugins((
+            tuning_ui::TuningUiPlugin,
+            controls_ui::ControlsUiPlugin,
+            view_ui::ViewUiPlugin,
+        ))
+        .add_systems(Update, update_debug_screen_buttons)
+        .add_observer(switch_debug_screen_on_activate);
+    }
+}
 
 fn spawn_debug_screen_tabs(parent: &mut ChildSpawnerCommands<'_>) {
     parent
@@ -42,4 +60,59 @@ fn spawn_debug_screen_tabs(parent: &mut ChildSpawnerCommands<'_>) {
                 ));
             }
         });
+}
+
+fn update_debug_screen_buttons(
+    debug_ui: Res<DebugUi>,
+    mut buttons: Query<(&DebugScreenButton, &mut BackgroundColor)>,
+) {
+    for (button, mut background) in &mut buttons {
+        let color = if button.0 == debug_ui.screen {
+            Color::srgb(0.16, 0.42, 0.22)
+        } else {
+            Color::srgb(0.2, 0.2, 0.24)
+        };
+        if background.0 != color {
+            background.0 = color;
+        }
+    }
+}
+
+fn switch_debug_screen_on_activate(
+    activate: On<Activate>,
+    buttons: Query<&DebugScreenButton>,
+    mut debug_ui: ResMut<DebugUi>,
+) {
+    if let Ok(button) = buttons.get(activate.entity) {
+        debug_ui.screen = button.0;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::{
+        input::mouse::{MouseMotion, MouseWheel},
+        input_focus::InputFocus,
+        prelude::*,
+    };
+
+    use crate::{debug::DebugUi, tuning::TuningValues};
+
+    use super::DebugUiPlugin;
+
+    #[test]
+    fn debug_tabs_startup_with_shared_navigation() {
+        let mut app = App::new();
+        app.init_resource::<DebugUi>()
+            .init_resource::<TuningValues>()
+            .init_resource::<InputFocus>()
+            .init_resource::<ButtonInput<MouseButton>>()
+            .init_resource::<Time<Virtual>>()
+            .init_resource::<Time>()
+            .add_message::<MouseMotion>()
+            .add_message::<MouseWheel>()
+            .add_plugins(DebugUiPlugin);
+
+        app.update();
+    }
 }

@@ -43,7 +43,7 @@ fn main() {
         .insert_resource(ClearColor(Color::BLACK))
         .init_resource::<debug::DebugUi>()
         .init_resource::<tuning::TuningValues>()
-        .add_plugins(debug::TuningUiPlugin)
+        .add_plugins(debug::DebugUiPlugin)
         .add_plugins(DefaultPlugins.set(WindowPlugin {
             primary_window: Some(Window {
                 title: "rougelike".into(),
