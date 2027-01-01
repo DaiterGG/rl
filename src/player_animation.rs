@@ -1,11 +1,24 @@
 use bevy::prelude::*;
 
-use crate::{player::Player, velocity::Velocity};
+use crate::{
+    player::Player,
+    tuning::{TuningId, TuningValues},
+    velocity::Velocity,
+};
+
+const MOVEMENT_INDICATOR_RADIUS: f32 = 1.5;
+const MOVEMENT_INDICATOR_DOT_RADIUS: f32 = 0.2;
+const MOVEMENT_INDICATOR_DOT_COLOR: Color = Color::srgb(1.0, 0.85, 0.2);
+const ELLIPSE_SEGMENTS: usize = 64;
+const INDICATOR_DEPTH: f32 = 0.1;
 
 #[derive(Component)]
 pub struct MovementIndicator {
     pub(crate) last_direction: Vec2,
 }
+
+#[derive(Component)]
+struct MovementIndicatorVisual;
 
 impl Default for MovementIndicator {
     fn default() -> Self {
@@ -15,12 +28,123 @@ impl Default for MovementIndicator {
     }
 }
 
-pub fn update_movement_indicator_direction(
-    mut players: Query<(&Velocity, &mut MovementIndicator), With<Player>>,
+#[derive(Clone, Copy)]
+pub(crate) struct MovementIndicatorOrbit {
+    offset: Vec2,
+    semi_major: f32,
+    semi_minor: f32,
+}
+
+impl MovementIndicatorOrbit {
+    pub(crate) fn from_tuning(tuning: &TuningValues) -> Self {
+        let offset = Vec2::new(
+            tuning.get(TuningId::PlayerAnimationOffsetX),
+            tuning.get(TuningId::PlayerAnimationOffsetY),
+        );
+        let eccentricity = tuning.get(TuningId::PlayerAnimationEccentricity);
+        let semi_major = MOVEMENT_INDICATOR_RADIUS * tuning.get(TuningId::PlayerAnimationScale);
+        let semi_minor = semi_major * (1.0 - eccentricity * eccentricity).sqrt();
+
+        Self {
+            offset,
+            semi_major,
+            semi_minor,
+        }
+    }
+
+    fn marker_offset(self, direction: Vec2) -> Vec2 {
+        self.offset + ellipse_point(direction, self.semi_major, self.semi_minor)
+    }
+
+    pub(crate) fn outline_points(self, center: Vec2) -> Vec<Vec2> {
+        (0..=ELLIPSE_SEGMENTS)
+            .map(|segment| {
+                let angle = std::f32::consts::TAU * segment as f32 / ELLIPSE_SEGMENTS as f32;
+                center
+                    + self.offset
+                    + Vec2::new(self.semi_major * angle.cos(), self.semi_minor * angle.sin())
+            })
+            .collect()
+    }
+}
+
+pub fn spawn_movement_indicator_visuals(
+    mut commands: Commands,
+    players: Query<Entity, (With<Player>, Added<MovementIndicator>)>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ColorMaterial>>,
 ) {
-    for (velocity, mut indicator) in &mut players {
+    let players: Vec<_> = players.iter().collect();
+    if players.is_empty() {
+        return;
+    }
+
+    let mesh = meshes.add(Circle::new(MOVEMENT_INDICATOR_DOT_RADIUS));
+    let material = materials.add(ColorMaterial::from_color(MOVEMENT_INDICATOR_DOT_COLOR));
+
+    for player in players {
+        commands.spawn((
+            Mesh2d(mesh.clone()),
+            MeshMaterial2d(material.clone()),
+            MovementIndicatorVisual,
+            Transform::default(),
+            ChildOf(player),
+        ));
+    }
+}
+
+pub fn update_movement_indicator_direction(
+    tuning: Res<TuningValues>,
+    mut players: Query<(&Velocity, &mut MovementIndicator, &Children), With<Player>>,
+    mut visuals: Query<&mut Transform, With<MovementIndicatorVisual>>,
+) {
+    let orbit = MovementIndicatorOrbit::from_tuning(&tuning);
+
+    for (velocity, mut indicator, children) in &mut players {
         if velocity.0.length_squared() > f32::EPSILON {
             indicator.last_direction = velocity.0.normalize();
         }
+
+        let marker_offset = orbit.marker_offset(indicator.last_direction);
+        let depth = marker_depth(marker_offset.y);
+        for child in children.iter() {
+            if let Ok(mut transform) = visuals.get_mut(child) {
+                transform.translation = marker_offset.extend(depth);
+            }
+        }
+    }
+}
+
+fn ellipse_point(direction: Vec2, semi_major: f32, semi_minor: f32) -> Vec2 {
+    let inverse_radius =
+        ((direction.x / semi_major).powi(2) + (direction.y / semi_minor).powi(2)).sqrt();
+    direction / inverse_radius
+}
+
+fn marker_depth(relative_y: f32) -> f32 {
+    if relative_y > 0.0 {
+        -INDICATOR_DEPTH
+    } else {
+        INDICATOR_DEPTH
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ellipse_point_preserves_direction_and_reaches_ellipse_boundary() {
+        let direction = Vec2::new(1.0, 1.0).normalize();
+        let point = ellipse_point(direction, 2.0, 1.0);
+
+        assert!(point.x > 0.0 && point.y > 0.0);
+        assert!(((point.x / 2.0).powi(2) + (point.y / 1.0).powi(2) - 1.0).abs() < 0.00001);
+    }
+
+    #[test]
+    fn indicator_is_behind_player_above_and_in_front_below() {
+        assert!(marker_depth(0.1) < 0.0);
+        assert!(marker_depth(-0.1) > 0.0);
     }
 }

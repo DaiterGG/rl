@@ -76,6 +76,7 @@ fn main() {
                 .chain()
                 .run_if(in_state(game_state::GameState::GameCombat)),
         )
+        .add_systems(Update, player_animation::spawn_movement_indicator_visuals)
         .add_systems(
             Update,
             (
