@@ -20,6 +20,7 @@ mod map;
 mod modifier;
 mod movement;
 mod player;
+mod player_animation;
 mod player_inventory;
 mod tuning;
 mod velocity;
@@ -80,7 +81,7 @@ fn main() {
             (
                 camera::follow_player,
                 debug::draw_hitboxes,
-                player::draw_movement_indicator,
+                player_animation::draw_movement_indicator,
             )
                 .chain()
                 .run_if(in_state(game_state::GameState::GameCombat)),
