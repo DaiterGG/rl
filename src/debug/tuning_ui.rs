@@ -79,16 +79,7 @@ fn spawn_tuning_panel(mut commands: Commands, tuning: Res<TuningValues>) {
         .spawn((
             TuningPanel,
             GlobalZIndex(100),
-            Node {
-                position_type: PositionType::Absolute,
-                left: Val::Px(6.0),
-                top: Val::Px(6.0),
-                width: Val::Px(300.0),
-                flex_direction: FlexDirection::Column,
-                row_gap: Val::Px(3.0),
-                display: Display::None,
-                ..default()
-            },
+            super::debug_panel_node(),
             TabGroup::default(),
         ))
         .with_children(|panel| {

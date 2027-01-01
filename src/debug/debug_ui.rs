@@ -16,7 +16,6 @@ pub enum DebugScreen {
     #[default]
     Tuning,
     Controls,
-    View,
 }
 
 #[derive(Component)]

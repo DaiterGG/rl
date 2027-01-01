@@ -18,7 +18,7 @@ impl bevy::app::Plugin for DebugUiPlugin {
         app.add_plugins((
             tuning_ui::TuningUiPlugin,
             controls_ui::ControlsUiPlugin,
-            view_ui::ViewUiPlugin,
+            view_ui::CameraViewPlugin,
         ))
         .add_systems(Update, update_debug_screen_buttons)
         .add_observer(switch_debug_screen_on_activate);
@@ -38,7 +38,6 @@ fn spawn_debug_screen_tabs(parent: &mut ChildSpawnerCommands<'_>) {
             for (screen, label) in [
                 (DebugScreen::Tuning, "Tune"),
                 (DebugScreen::Controls, "Debug"),
-                (DebugScreen::View, "View"),
             ] {
                 tabs.spawn((
                     Button,
@@ -60,6 +59,19 @@ fn spawn_debug_screen_tabs(parent: &mut ChildSpawnerCommands<'_>) {
                 ));
             }
         });
+}
+
+fn debug_panel_node() -> Node {
+    Node {
+        position_type: PositionType::Absolute,
+        left: Val::Px(6.0),
+        top: Val::Px(6.0),
+        width: Val::Px(300.0),
+        flex_direction: FlexDirection::Column,
+        row_gap: Val::Px(3.0),
+        display: Display::None,
+        ..default()
+    }
 }
 
 fn update_debug_screen_buttons(
@@ -98,7 +110,7 @@ mod tests {
 
     use crate::{debug::DebugUi, tuning::TuningValues};
 
-    use super::DebugUiPlugin;
+    use super::{DebugScreenButton, DebugUiPlugin};
 
     #[test]
     fn debug_tabs_startup_with_shared_navigation() {
@@ -114,5 +126,8 @@ mod tests {
             .add_plugins(DebugUiPlugin);
 
         app.update();
+
+        let mut tabs = app.world_mut().query::<&DebugScreenButton>();
+        assert_eq!(tabs.iter(app.world()).count(), 4);
     }
 }

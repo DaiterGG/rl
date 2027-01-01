@@ -1,9 +1,7 @@
 use bevy::{
     camera::ScalingMode,
     input::mouse::{MouseScrollUnit, MouseWheel},
-    picking::hover::Hovered,
     prelude::*,
-    ui_widgets::{Activate, Button},
 };
 
 use crate::{
@@ -12,265 +10,25 @@ use crate::{
     player::Player,
 };
 
-use super::spawn_debug_screen_tabs;
-
 const MIN_CAMERA_SCALE: f32 = 0.2;
 const MAX_CAMERA_SCALE: f32 = 5.0;
 const WHEEL_ZOOM_SENSITIVITY: f32 = 0.15;
 
-pub struct ViewUiPlugin;
+pub struct CameraViewPlugin;
 
-impl Plugin for ViewUiPlugin {
+impl Plugin for CameraViewPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<ViewCameraOffset>()
-            .add_systems(Startup, spawn_view_panel)
-            .add_systems(Update, (sync_view_panel, update_view_controls))
-            .add_systems(
-                Update,
-                (zoom_with_mouse_wheel, apply_camera_offset)
-                    .chain()
-                    .after(camera::follow_player),
-            )
-            .add_observer(toggle_time_on_activate)
-            .add_observer(toggle_cursor_zoom_on_activate)
-            .add_observer(zoom_camera_on_activate);
+        app.init_resource::<ViewCameraOffset>().add_systems(
+            Update,
+            (zoom_with_mouse_wheel, apply_camera_offset)
+                .chain()
+                .after(camera::follow_player),
+        );
     }
 }
 
 #[derive(Resource, Default)]
 struct ViewCameraOffset(Vec2);
-
-#[derive(Component)]
-struct ViewPanel;
-
-#[derive(Component)]
-struct TimeToggleButton;
-
-#[derive(Component)]
-struct TimeToggleLabel;
-
-#[derive(Component)]
-struct CursorZoomToggleButton;
-
-#[derive(Component)]
-struct CursorZoomToggleLabel;
-
-#[derive(Component)]
-struct ZoomInButton;
-
-#[derive(Component)]
-struct ZoomOutButton;
-
-fn spawn_view_panel(mut commands: Commands) {
-    commands
-        .spawn((
-            ViewPanel,
-            GlobalZIndex(100),
-            Node {
-                position_type: PositionType::Absolute,
-                right: Val::Px(6.0),
-                top: Val::Px(6.0),
-                width: Val::Px(190.0),
-                flex_direction: FlexDirection::Column,
-                row_gap: Val::Px(4.0),
-                display: Display::None,
-                ..default()
-            },
-        ))
-        .with_children(|panel| {
-            panel.spawn((
-                Text::new("View"),
-                TextFont::from_font_size(14.0),
-                TextColor(Color::WHITE),
-            ));
-            spawn_debug_screen_tabs(panel);
-
-            panel.spawn((
-                Button,
-                Hovered::default(),
-                TimeToggleButton,
-                Node {
-                    width: Val::Percent(100.0),
-                    height: Val::Px(26.0),
-                    justify_content: JustifyContent::Center,
-                    align_items: AlignItems::Center,
-                    ..default()
-                },
-                BackgroundColor(Color::srgb(0.2, 0.2, 0.24)),
-                children![(
-                    Text::new("Time: Running"),
-                    TimeToggleLabel,
-                    TextFont::from_font_size(11.0),
-                    TextColor(Color::WHITE),
-                )],
-            ));
-
-            panel.spawn((
-                Button,
-                Hovered::default(),
-                CursorZoomToggleButton,
-                Node {
-                    width: Val::Percent(100.0),
-                    height: Val::Px(26.0),
-                    justify_content: JustifyContent::Center,
-                    align_items: AlignItems::Center,
-                    ..default()
-                },
-                BackgroundColor(Color::srgb(0.2, 0.2, 0.24)),
-                children![(
-                    Text::new("Wheel Zoom: Off"),
-                    CursorZoomToggleLabel,
-                    TextFont::from_font_size(11.0),
-                    TextColor(Color::WHITE),
-                )],
-            ));
-
-            panel
-                .spawn(Node {
-                    width: Val::Percent(100.0),
-                    flex_direction: FlexDirection::Row,
-                    column_gap: Val::Px(4.0),
-                    ..default()
-                })
-                .with_children(|zoom_buttons| {
-                    zoom_buttons.spawn((
-                        Button,
-                        Hovered::default(),
-                        ZoomOutButton,
-                        Node {
-                            flex_grow: 1.0,
-                            height: Val::Px(26.0),
-                            justify_content: JustifyContent::Center,
-                            align_items: AlignItems::Center,
-                            ..default()
-                        },
-                        BackgroundColor(Color::srgb(0.2, 0.2, 0.24)),
-                        children![(
-                            Text::new("Zoom -"),
-                            TextFont::from_font_size(11.0),
-                            TextColor(Color::WHITE),
-                        )],
-                    ));
-                    zoom_buttons.spawn((
-                        Button,
-                        Hovered::default(),
-                        ZoomInButton,
-                        Node {
-                            flex_grow: 1.0,
-                            height: Val::Px(26.0),
-                            justify_content: JustifyContent::Center,
-                            align_items: AlignItems::Center,
-                            ..default()
-                        },
-                        BackgroundColor(Color::srgb(0.2, 0.2, 0.24)),
-                        children![(
-                            Text::new("Zoom +"),
-                            TextFont::from_font_size(11.0),
-                            TextColor(Color::WHITE),
-                        )],
-                    ));
-                });
-        });
-}
-
-fn sync_view_panel(debug_ui: Res<DebugUi>, mut panels: Query<&mut Node, With<ViewPanel>>) {
-    let display = if debug_ui.panel_open && debug_ui.screen == DebugScreen::View {
-        Display::Flex
-    } else {
-        Display::None
-    };
-
-    for mut node in &mut panels {
-        if node.display != display {
-            node.display = display;
-        }
-    }
-}
-
-fn update_view_controls(
-    debug_ui: Res<DebugUi>,
-    time: Res<Time<Virtual>>,
-    mut time_labels: Query<&mut Text, With<TimeToggleLabel>>,
-    mut time_buttons: Query<&mut BackgroundColor, With<TimeToggleButton>>,
-    mut zoom_labels: Query<&mut Text, (With<CursorZoomToggleLabel>, Without<TimeToggleLabel>)>,
-    mut zoom_buttons: Query<
-        &mut BackgroundColor,
-        (With<CursorZoomToggleButton>, Without<TimeToggleButton>),
-    >,
-) {
-    let (time_label, time_color) = if time.is_paused() {
-        ("Time: Paused", Color::srgb(0.48, 0.22, 0.18))
-    } else {
-        ("Time: Running", Color::srgb(0.16, 0.42, 0.22))
-    };
-    for mut label in &mut time_labels {
-        if label.0 != time_label {
-            label.0 = time_label.to_owned();
-        }
-    }
-    for mut background in &mut time_buttons {
-        if background.0 != time_color {
-            background.0 = time_color;
-        }
-    }
-
-    let (zoom_label, zoom_color) = if debug_ui.cursor_zoom_enabled {
-        ("Wheel Zoom: On", Color::srgb(0.16, 0.42, 0.22))
-    } else {
-        ("Wheel Zoom: Off", Color::srgb(0.2, 0.2, 0.24))
-    };
-    for mut label in &mut zoom_labels {
-        if label.0 != zoom_label {
-            label.0 = zoom_label.to_owned();
-        }
-    }
-    for mut background in &mut zoom_buttons {
-        if background.0 != zoom_color {
-            background.0 = zoom_color;
-        }
-    }
-}
-
-fn toggle_time_on_activate(
-    activate: On<Activate>,
-    buttons: Query<(), With<TimeToggleButton>>,
-    mut time: ResMut<Time<Virtual>>,
-) {
-    if buttons.get(activate.entity).is_ok() {
-        time.toggle();
-    }
-}
-
-fn toggle_cursor_zoom_on_activate(
-    activate: On<Activate>,
-    buttons: Query<(), With<CursorZoomToggleButton>>,
-    mut debug_ui: ResMut<DebugUi>,
-) {
-    if buttons.get(activate.entity).is_ok() {
-        debug_ui.cursor_zoom_enabled = !debug_ui.cursor_zoom_enabled;
-    }
-}
-
-fn zoom_camera_on_activate(
-    activate: On<Activate>,
-    zoom_in_buttons: Query<(), With<ZoomInButton>>,
-    zoom_out_buttons: Query<(), With<ZoomOutButton>>,
-    mut cameras: Query<&mut Projection, With<Camera2d>>,
-) {
-    let zoom_amount = if zoom_in_buttons.get(activate.entity).is_ok() {
-        1.0
-    } else if zoom_out_buttons.get(activate.entity).is_ok() {
-        -1.0
-    } else {
-        return;
-    };
-
-    for mut projection in &mut cameras {
-        if let Projection::Orthographic(orthographic) = &mut *projection {
-            orthographic.scale = zoom_scale(orthographic.scale, zoom_amount);
-        }
-    }
-}
 
 fn zoom_with_mouse_wheel(
     debug_ui: Res<DebugUi>,
@@ -279,7 +37,9 @@ fn zoom_with_mouse_wheel(
     mut camera_offsets: ResMut<ViewCameraOffset>,
     mut cameras: Query<&mut Projection, With<Camera2d>>,
 ) {
-    if !debug_ui.panel_open || debug_ui.screen != DebugScreen::View || !debug_ui.cursor_zoom_enabled
+    if !debug_ui.panel_open
+        || debug_ui.screen != DebugScreen::Controls
+        || !debug_ui.cursor_zoom_enabled
     {
         wheel_events.clear();
         return;
@@ -349,6 +109,12 @@ fn apply_camera_offset(
 
     camera_transform.translation.x = player_transform.translation.x + camera_offset.0.x;
     camera_transform.translation.y = player_transform.translation.y + camera_offset.0.y;
+}
+
+pub(super) fn adjust_camera_zoom(projection: &mut Projection, amount: f32) {
+    if let Projection::Orthographic(orthographic) = projection {
+        orthographic.scale = zoom_scale(orthographic.scale, amount);
+    }
 }
 
 fn cursor_zoom_translation_delta(

@@ -23,11 +23,15 @@ impl Plugin for ControlsUiPlugin {
                     sync_controls_panel_visibility,
                     update_hitbox_toggle,
                     update_player_wall_collision_toggle,
+                    update_debug_view_controls,
                     update_player_velocity,
                 ),
             )
             .add_observer(toggle_hitboxes_on_activate)
-            .add_observer(toggle_player_wall_collision_on_activate);
+            .add_observer(toggle_player_wall_collision_on_activate)
+            .add_observer(toggle_time_on_activate)
+            .add_observer(toggle_cursor_zoom_on_activate)
+            .add_observer(zoom_camera_on_activate);
     }
 }
 
@@ -49,22 +53,27 @@ struct PlayerWallCollisionToggleButton;
 #[derive(Component)]
 struct PlayerWallCollisionToggleLabel;
 
+#[derive(Component)]
+struct TimeToggleButton;
+
+#[derive(Component)]
+struct TimeToggleLabel;
+
+#[derive(Component)]
+struct CursorZoomToggleButton;
+
+#[derive(Component)]
+struct CursorZoomToggleLabel;
+
+#[derive(Component)]
+struct ZoomInButton;
+
+#[derive(Component)]
+struct ZoomOutButton;
+
 fn spawn_controls_panel(mut commands: Commands) {
     commands
-        .spawn((
-            ControlsPanel,
-            GlobalZIndex(100),
-            Node {
-                position_type: PositionType::Absolute,
-                right: Val::Px(6.0),
-                top: Val::Px(6.0),
-                width: Val::Px(132.0),
-                flex_direction: FlexDirection::Column,
-                row_gap: Val::Px(3.0),
-                display: Display::None,
-                ..default()
-            },
-        ))
+        .spawn((ControlsPanel, GlobalZIndex(100), super::debug_panel_node()))
         .with_children(|panel| {
             panel.spawn((
                 Text::new("Debug"),
@@ -72,6 +81,89 @@ fn spawn_controls_panel(mut commands: Commands) {
                 TextColor(Color::WHITE),
             ));
             spawn_debug_screen_tabs(panel);
+            panel.spawn((
+                Button,
+                Hovered::default(),
+                TimeToggleButton,
+                Node {
+                    width: Val::Percent(100.0),
+                    height: Val::Px(26.0),
+                    justify_content: JustifyContent::Center,
+                    align_items: AlignItems::Center,
+                    ..default()
+                },
+                BackgroundColor(Color::srgb(0.2, 0.2, 0.24)),
+                children![(
+                    Text::new("Time: Running"),
+                    TimeToggleLabel,
+                    TextFont::from_font_size(11.0),
+                    TextColor(Color::WHITE),
+                )],
+            ));
+            panel.spawn((
+                Button,
+                Hovered::default(),
+                CursorZoomToggleButton,
+                Node {
+                    width: Val::Percent(100.0),
+                    height: Val::Px(26.0),
+                    justify_content: JustifyContent::Center,
+                    align_items: AlignItems::Center,
+                    ..default()
+                },
+                BackgroundColor(Color::srgb(0.2, 0.2, 0.24)),
+                children![(
+                    Text::new("Wheel Zoom: Off"),
+                    CursorZoomToggleLabel,
+                    TextFont::from_font_size(11.0),
+                    TextColor(Color::WHITE),
+                )],
+            ));
+            panel
+                .spawn(Node {
+                    width: Val::Percent(100.0),
+                    flex_direction: FlexDirection::Row,
+                    column_gap: Val::Px(4.0),
+                    ..default()
+                })
+                .with_children(|zoom_buttons| {
+                    zoom_buttons.spawn((
+                        Button,
+                        Hovered::default(),
+                        ZoomOutButton,
+                        Node {
+                            flex_grow: 1.0,
+                            height: Val::Px(26.0),
+                            justify_content: JustifyContent::Center,
+                            align_items: AlignItems::Center,
+                            ..default()
+                        },
+                        BackgroundColor(Color::srgb(0.2, 0.2, 0.24)),
+                        children![(
+                            Text::new("Zoom -"),
+                            TextFont::from_font_size(11.0),
+                            TextColor(Color::WHITE),
+                        )],
+                    ));
+                    zoom_buttons.spawn((
+                        Button,
+                        Hovered::default(),
+                        ZoomInButton,
+                        Node {
+                            flex_grow: 1.0,
+                            height: Val::Px(26.0),
+                            justify_content: JustifyContent::Center,
+                            align_items: AlignItems::Center,
+                            ..default()
+                        },
+                        BackgroundColor(Color::srgb(0.2, 0.2, 0.24)),
+                        children![(
+                            Text::new("Zoom +"),
+                            TextFont::from_font_size(11.0),
+                            TextColor(Color::WHITE),
+                        )],
+                    ));
+                });
             panel.spawn((
                 Button,
                 Hovered::default(),
@@ -197,6 +289,50 @@ fn update_player_wall_collision_toggle(
     }
 }
 
+fn update_debug_view_controls(
+    debug_ui: Res<DebugUi>,
+    time: Res<Time<Virtual>>,
+    mut time_labels: Query<&mut Text, With<TimeToggleLabel>>,
+    mut time_buttons: Query<&mut BackgroundColor, With<TimeToggleButton>>,
+    mut zoom_labels: Query<&mut Text, (With<CursorZoomToggleLabel>, Without<TimeToggleLabel>)>,
+    mut zoom_buttons: Query<
+        &mut BackgroundColor,
+        (With<CursorZoomToggleButton>, Without<TimeToggleButton>),
+    >,
+) {
+    let (time_label, time_color) = if time.is_paused() {
+        ("Time: Paused", Color::srgb(0.48, 0.22, 0.18))
+    } else {
+        ("Time: Running", Color::srgb(0.16, 0.42, 0.22))
+    };
+    for mut label in &mut time_labels {
+        if label.0 != time_label {
+            label.0 = time_label.to_owned();
+        }
+    }
+    for mut background in &mut time_buttons {
+        if background.0 != time_color {
+            background.0 = time_color;
+        }
+    }
+
+    let (zoom_label, zoom_color) = if debug_ui.cursor_zoom_enabled {
+        ("Wheel Zoom: On", Color::srgb(0.16, 0.42, 0.22))
+    } else {
+        ("Wheel Zoom: Off", Color::srgb(0.2, 0.2, 0.24))
+    };
+    for mut label in &mut zoom_labels {
+        if label.0 != zoom_label {
+            label.0 = zoom_label.to_owned();
+        }
+    }
+    for mut background in &mut zoom_buttons {
+        if background.0 != zoom_color {
+            background.0 = zoom_color;
+        }
+    }
+}
+
 fn update_player_velocity(
     debug_ui: Res<DebugUi>,
     players: Query<&Velocity, With<Player>>,
@@ -244,5 +380,44 @@ fn toggle_player_wall_collision_on_activate(
 ) {
     if buttons.get(activate.entity).is_ok() {
         debug_ui.player_wall_collision_enabled = !debug_ui.player_wall_collision_enabled;
+    }
+}
+
+fn toggle_time_on_activate(
+    activate: On<Activate>,
+    buttons: Query<(), With<TimeToggleButton>>,
+    mut time: ResMut<Time<Virtual>>,
+) {
+    if buttons.get(activate.entity).is_ok() {
+        time.toggle();
+    }
+}
+
+fn toggle_cursor_zoom_on_activate(
+    activate: On<Activate>,
+    buttons: Query<(), With<CursorZoomToggleButton>>,
+    mut debug_ui: ResMut<DebugUi>,
+) {
+    if buttons.get(activate.entity).is_ok() {
+        debug_ui.cursor_zoom_enabled = !debug_ui.cursor_zoom_enabled;
+    }
+}
+
+fn zoom_camera_on_activate(
+    activate: On<Activate>,
+    zoom_in_buttons: Query<(), With<ZoomInButton>>,
+    zoom_out_buttons: Query<(), With<ZoomOutButton>>,
+    mut cameras: Query<&mut Projection, With<Camera2d>>,
+) {
+    let zoom_amount = if zoom_in_buttons.get(activate.entity).is_ok() {
+        1.0
+    } else if zoom_out_buttons.get(activate.entity).is_ok() {
+        -1.0
+    } else {
+        return;
+    };
+
+    for mut projection in &mut cameras {
+        super::view_ui::adjust_camera_zoom(&mut projection, zoom_amount);
     }
 }
