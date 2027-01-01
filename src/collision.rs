@@ -192,7 +192,7 @@ fn overlaps(
     }
 }
 
-pub(crate) fn wall_overlaps(position: Vec2, hitbox: &Hitbox, wall: IVec2) -> bool {
+pub fn wall_overlaps(position: Vec2, hitbox: &Hitbox, wall: IVec2) -> bool {
     match hitbox.shape {
         CollisionShape::Rectangle { size } => {
             let hitbox_center = position + hitbox.offset;
@@ -204,7 +204,7 @@ pub(crate) fn wall_overlaps(position: Vec2, hitbox: &Hitbox, wall: IVec2) -> boo
     }
 }
 
-pub(crate) fn clamp_to_walls(
+pub fn clamp_to_walls(
     mut position: Vec2,
     movement: Vec2,
     hitbox: &Hitbox,

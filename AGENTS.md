@@ -7,3 +7,4 @@ if asked to 'plan', do not make changes, explore the code first, give plan with 
 
 ## Rust style
 - Never create function or methods that have boy of one line: call to other function
+- This is an executable-only crate; use `pub` instead of `pub(crate)`. Do not add `pub(crate)` declarations.

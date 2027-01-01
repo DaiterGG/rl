@@ -44,7 +44,7 @@ impl Map {
         Self::from_tiles(tiles)
     }
 
-    pub(crate) fn from_tiles(tiles: Vec<IVec2>) -> Self {
+    pub fn from_tiles(tiles: Vec<IVec2>) -> Self {
         let tile_positions = tiles.iter().copied().collect();
 
         Self {
@@ -76,7 +76,7 @@ impl Map {
         sync_walls_near_tiles(commands, self, &changed_tiles);
     }
 
-    pub(crate) fn wall_entities(&self) -> &HashMap<IVec2, Entity> {
+    pub fn wall_entities(&self) -> &HashMap<IVec2, Entity> {
         &self.walls
     }
 }

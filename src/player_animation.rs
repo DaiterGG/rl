@@ -13,11 +13,11 @@ const INDICATOR_DEPTH: f32 = 0.1;
 
 #[derive(Component)]
 pub struct MovementIndicator {
-    pub(crate) last_direction: Vec2,
+    pub last_direction: Vec2,
 }
 
 #[derive(Component)]
-pub(crate) struct MovementIndicatorVisual;
+pub struct MovementIndicatorVisual;
 
 impl Default for MovementIndicator {
     fn default() -> Self {
@@ -28,14 +28,14 @@ impl Default for MovementIndicator {
 }
 
 #[derive(Clone, Copy)]
-pub(crate) struct MovementIndicatorOrbit {
+pub struct MovementIndicatorOrbit {
     offset: Vec2,
     semi_major: f32,
     semi_minor: f32,
 }
 
 impl MovementIndicatorOrbit {
-    pub(crate) fn from_tuning(tuning: &TuningValues) -> Self {
+    pub fn from_tuning(tuning: &TuningValues) -> Self {
         let offset = Vec2::new(
             tuning.get(TuningId::PlayerAnimationOffsetX),
             tuning.get(TuningId::PlayerAnimationOffsetY),
