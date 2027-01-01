@@ -14,6 +14,7 @@ const INDICATOR_DEPTH: f32 = 0.1;
 #[derive(Component)]
 pub struct MovementIndicator {
     pub last_direction: Vec2,
+    angle: f32,
 }
 
 #[derive(Component)]
@@ -23,6 +24,7 @@ impl Default for MovementIndicator {
     fn default() -> Self {
         Self {
             last_direction: Vec2::Y,
+            angle: std::f32::consts::FRAC_PI_2,
         }
     }
 }
@@ -96,24 +98,28 @@ pub fn update_movement_indicator_direction(
             indicator.last_direction = velocity.0.normalize();
         }
 
-        let angle = ellipse_angle_for_direction(
+        let target_angle = ellipse_angle_for_direction(
             indicator.last_direction,
             orbit.semi_major,
             orbit.semi_minor,
         );
-        let ellipse_point = ellipse_point(angle, orbit.semi_major, orbit.semi_minor);
+        indicator.angle = lerp_angle(indicator.angle, target_angle, follow_factor);
+        let ellipse_point = ellipse_point(indicator.angle, orbit.semi_major, orbit.semi_minor);
         let marker_offset = orbit.offset + ellipse_point;
         let depth = marker_depth(ellipse_point);
         for child in children.iter() {
             if let Ok(mut transform) = visuals.get_mut(child) {
-                transform.translation = transform
-                    .translation
-                    .truncate()
-                    .lerp(marker_offset, follow_factor)
-                    .extend(depth);
+                transform.translation = marker_offset.extend(depth);
             }
         }
     }
+}
+
+fn lerp_angle(current: f32, target: f32, factor: f32) -> f32 {
+    let difference = (target - current + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU)
+        - std::f32::consts::PI;
+    (current + difference * factor + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU)
+        - std::f32::consts::PI
 }
 
 fn ellipse_angle_for_direction(direction: Vec2, semi_major: f32, semi_minor: f32) -> f32 {
@@ -145,6 +151,15 @@ mod tests {
         assert!(point.x > 0.0 && point.y > 0.0);
         assert!((point.y / point.x - direction.y / direction.x).abs() < 0.00001);
         assert!(((point.x / 2.0).powi(2) + (point.y / 1.0).powi(2) - 1.0).abs() < 0.00001);
+    }
+
+    #[test]
+    fn interpolated_angle_stays_on_ellipse_and_takes_shortest_path() {
+        let angle = lerp_angle(std::f32::consts::PI - 0.1, -std::f32::consts::PI + 0.1, 0.5);
+        let point = ellipse_point(angle, 2.0, 1.0);
+
+        assert!(point.x < 0.0);
+        assert!(((point.x / 2.0).powi(2) + point.y.powi(2) - 1.0).abs() < 0.00001);
     }
 
     #[test]
