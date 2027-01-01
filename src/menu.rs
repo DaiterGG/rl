@@ -14,34 +14,53 @@ struct MenuRoot;
 #[derive(Component)]
 struct ResumeButton;
 
-pub fn spawn_menu(mut commands: Commands) {
-    commands.spawn((
-        Name::new("menu"),
-        MenuRoot,
-        GlobalZIndex(200),
-        Node {
-            width: Val::Percent(100.0),
-            height: Val::Percent(100.0),
-            justify_content: JustifyContent::Center,
-            align_items: AlignItems::Center,
-            ..default()
-        },
-        children![(
-            Button,
-            ResumeButton,
+#[derive(Component)]
+struct MainMenuButton;
+
+pub fn spawn_menu(mut commands: Commands, current_state: Res<State<GameState>>) {
+    commands
+        .spawn((
+            Name::new("menu"),
+            MenuRoot,
+            GlobalZIndex(200),
             Node {
-                width: Val::Px(180.0),
-                height: Val::Px(60.0),
+                width: Val::Percent(100.0),
+                height: Val::Percent(100.0),
+                flex_direction: FlexDirection::Column,
+                row_gap: Val::Px(8.0),
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
                 ..default()
             },
-            BackgroundColor(Color::srgb(0.15, 0.25, 0.4)),
-            children![(
-                Text::new("Resume"),
-                TextFont::from_font_size(24.0),
-                TextColor(Color::WHITE)
-            )]
+        ))
+        .with_children(|menu| {
+            spawn_menu_button(menu, ResumeButton, "Resume");
+            if *current_state.get() == GameState::PauseMenu {
+                spawn_menu_button(menu, MainMenuButton, "Main Menu");
+            }
+        });
+}
+
+fn spawn_menu_button<T: Component>(
+    parent: &mut ChildSpawnerCommands<'_>,
+    marker: T,
+    label: &'static str,
+) {
+    parent.spawn((
+        Button,
+        marker,
+        Node {
+            width: Val::Px(180.0),
+            height: Val::Px(60.0),
+            justify_content: JustifyContent::Center,
+            align_items: AlignItems::Center,
+            ..default()
+        },
+        BackgroundColor(Color::srgb(0.15, 0.25, 0.4)),
+        children![(
+            Text::new(label),
+            TextFont::from_font_size(24.0),
+            TextColor(Color::WHITE)
         )],
     ));
 }
@@ -56,6 +75,18 @@ pub fn on_resume_button_activated(
     }
 
     next_state.set(GameState::GameCombat);
+}
+
+pub fn on_main_menu_button_activated(
+    activate: On<Activate>,
+    main_menu_buttons: Query<(), With<MainMenuButton>>,
+    mut next_state: ResMut<NextState<GameState>>,
+) {
+    if main_menu_buttons.get(activate.entity).is_err() {
+        return;
+    }
+
+    next_state.set(GameState::MainMenu);
 }
 
 pub fn open_pause_menu_on_input(
