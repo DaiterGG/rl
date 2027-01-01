@@ -9,7 +9,6 @@ use crate::{
 const MOVEMENT_INDICATOR_RADIUS: f32 = 1.5;
 const MOVEMENT_INDICATOR_DOT_RADIUS: f32 = 0.2;
 const MOVEMENT_INDICATOR_DOT_COLOR: Color = Color::srgb(1.0, 0.85, 0.2);
-const ELLIPSE_SEGMENTS: usize = 64;
 const INDICATOR_DEPTH: f32 = 0.1;
 
 #[derive(Component)]
@@ -52,19 +51,8 @@ impl MovementIndicatorOrbit {
         }
     }
 
-    fn marker_offset(self, direction: Vec2) -> Vec2 {
-        self.offset + ellipse_point(direction, self.semi_major, self.semi_minor)
-    }
-
-    pub(crate) fn outline_points(self, center: Vec2) -> Vec<Vec2> {
-        (0..=ELLIPSE_SEGMENTS)
-            .map(|segment| {
-                let angle = std::f32::consts::TAU * segment as f32 / ELLIPSE_SEGMENTS as f32;
-                center
-                    + self.offset
-                    + Vec2::new(self.semi_major * angle.cos(), self.semi_minor * angle.sin())
-            })
-            .collect()
+    pub(crate) fn point_at_angle(self, angle: f32) -> Vec2 {
+        self.offset + ellipse_point(angle, self.semi_major, self.semi_minor)
     }
 }
 
@@ -105,7 +93,12 @@ pub fn update_movement_indicator_direction(
             indicator.last_direction = velocity.0.normalize();
         }
 
-        let marker_offset = orbit.marker_offset(indicator.last_direction);
+        let angle = ellipse_angle_for_direction(
+            indicator.last_direction,
+            orbit.semi_major,
+            orbit.semi_minor,
+        );
+        let marker_offset = orbit.point_at_angle(angle);
         let depth = marker_depth(marker_offset.y);
         for child in children.iter() {
             if let Ok(mut transform) = visuals.get_mut(child) {
@@ -115,10 +108,12 @@ pub fn update_movement_indicator_direction(
     }
 }
 
-fn ellipse_point(direction: Vec2, semi_major: f32, semi_minor: f32) -> Vec2 {
-    let inverse_radius =
-        ((direction.x / semi_major).powi(2) + (direction.y / semi_minor).powi(2)).sqrt();
-    direction / inverse_radius
+fn ellipse_angle_for_direction(direction: Vec2, semi_major: f32, semi_minor: f32) -> f32 {
+    (semi_major * direction.y).atan2(semi_minor * direction.x)
+}
+
+fn ellipse_point(angle: f32, semi_major: f32, semi_minor: f32) -> Vec2 {
+    Vec2::new(semi_major * angle.cos(), semi_minor * angle.sin())
 }
 
 fn marker_depth(relative_y: f32) -> f32 {
@@ -136,9 +131,11 @@ mod tests {
     #[test]
     fn ellipse_point_preserves_direction_and_reaches_ellipse_boundary() {
         let direction = Vec2::new(1.0, 1.0).normalize();
-        let point = ellipse_point(direction, 2.0, 1.0);
+        let angle = ellipse_angle_for_direction(direction, 2.0, 1.0);
+        let point = ellipse_point(angle, 2.0, 1.0);
 
         assert!(point.x > 0.0 && point.y > 0.0);
+        assert!((point.y / point.x - direction.y / direction.x).abs() < 0.00001);
         assert!(((point.x / 2.0).powi(2) + (point.y / 1.0).powi(2) - 1.0).abs() < 0.00001);
     }
 

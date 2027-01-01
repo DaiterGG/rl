@@ -7,6 +7,8 @@ use crate::{
     tuning::TuningValues,
 };
 
+const ELLIPSE_SEGMENTS: usize = 64;
+
 pub fn draw_movement_indicator(
     mut gizmos: Gizmos,
     players: Query<&Transform, With<Player>>,
@@ -21,9 +23,12 @@ pub fn draw_movement_indicator(
             && debug_ui.screen == DebugScreen::View
             && debug_ui.player_animation_edit_enabled
         {
-            let points = orbit.outline_points(player_position);
-            for segment in points.windows(2) {
-                gizmos.line_2d(segment[0], segment[1], Color::srgba(0.95, 0.8, 0.2, 0.55));
+            let mut previous = player_position + orbit.point_at_angle(0.0);
+            for segment in 1..=ELLIPSE_SEGMENTS {
+                let angle = std::f32::consts::TAU * segment as f32 / ELLIPSE_SEGMENTS as f32;
+                let current = player_position + orbit.point_at_angle(angle);
+                gizmos.line_2d(previous, current, Color::srgba(0.95, 0.8, 0.2, 0.55));
+                previous = current;
             }
         }
     }
