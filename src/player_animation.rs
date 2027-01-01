@@ -51,8 +51,12 @@ impl MovementIndicatorOrbit {
         }
     }
 
+    fn ellipse_point_at_angle(self, angle: f32) -> Vec2 {
+        ellipse_point(angle, self.semi_major, self.semi_minor)
+    }
+
     pub(crate) fn point_at_angle(self, angle: f32) -> Vec2 {
-        self.offset + ellipse_point(angle, self.semi_major, self.semi_minor)
+        self.offset + self.ellipse_point_at_angle(angle)
     }
 }
 
@@ -98,8 +102,9 @@ pub fn update_movement_indicator_direction(
             orbit.semi_major,
             orbit.semi_minor,
         );
-        let marker_offset = orbit.point_at_angle(angle);
-        let depth = marker_depth(marker_offset.y);
+        let ellipse_point = orbit.ellipse_point_at_angle(angle);
+        let marker_offset = orbit.offset + ellipse_point;
+        let depth = marker_depth(ellipse_point);
         for child in children.iter() {
             if let Ok(mut transform) = visuals.get_mut(child) {
                 transform.translation = marker_offset.extend(depth);
@@ -116,8 +121,8 @@ fn ellipse_point(angle: f32, semi_major: f32, semi_minor: f32) -> Vec2 {
     Vec2::new(semi_major * angle.cos(), semi_minor * angle.sin())
 }
 
-fn marker_depth(relative_y: f32) -> f32 {
-    if relative_y > 0.0 {
+fn marker_depth(ellipse_point: Vec2) -> f32 {
+    if ellipse_point.y > 0.0 {
         -INDICATOR_DEPTH
     } else {
         INDICATOR_DEPTH
@@ -140,8 +145,15 @@ mod tests {
     }
 
     #[test]
-    fn indicator_is_behind_player_above_and_in_front_below() {
-        assert!(marker_depth(0.1) < 0.0);
-        assert!(marker_depth(-0.1) > 0.0);
+    fn indicator_depth_is_based_on_ellipse_center_not_player_center() {
+        let offset = Vec2::new(0.0, 2.0);
+        let below_ellipse_center = ellipse_point(-std::f32::consts::FRAC_PI_2, 1.0, 1.0);
+        assert!(offset.y + below_ellipse_center.y > 0.0);
+        assert!(marker_depth(below_ellipse_center) > 0.0);
+
+        let offset = Vec2::new(0.0, -2.0);
+        let above_ellipse_center = ellipse_point(std::f32::consts::FRAC_PI_2, 1.0, 1.0);
+        assert!(offset.y + above_ellipse_center.y < 0.0);
+        assert!(marker_depth(above_ellipse_center) < 0.0);
     }
 }
