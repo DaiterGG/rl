@@ -46,6 +46,7 @@ fn apply_pending_tuning() -> Result<(), String> {
             "player_animation_scale" => "PLAYER_ANIMATION_SCALE_DEFAULT",
             "player_animation_offset_x" => "PLAYER_ANIMATION_OFFSET_X_DEFAULT",
             "player_animation_offset_y" => "PLAYER_ANIMATION_OFFSET_Y_DEFAULT",
+            "player_animation_follow_speed" => "PLAYER_ANIMATION_FOLLOW_SPEED_DEFAULT",
             _ => return Err(format!("unknown tuning key: {key}")),
         };
         let number = value

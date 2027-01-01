@@ -6,7 +6,10 @@ use bevy::{
     ui_widgets::{Activate, Button, TextInput},
 };
 
-use crate::tuning::TuningId;
+#[cfg(not(target_arch = "wasm32"))]
+use std::{fs, io, path::Path};
+
+use crate::tuning::{TuningId, TuningValues};
 
 use super::{DebugScreen, DebugUi};
 
@@ -28,6 +31,85 @@ pub(super) struct SearchableTuningEntry;
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Component)]
 pub(super) struct SaveTuningButton;
+
+#[cfg(not(target_arch = "wasm32"))]
+const PENDING_TUNING_FILE: &str = "tuning-pending.json";
+
+#[cfg(not(target_arch = "wasm32"))]
+fn write_pending_tuning(path: &Path, tuning: &TuningValues) -> io::Result<()> {
+    let entries = [
+        (
+            TuningId::PlayerSpeed,
+            "player_speed",
+            crate::tuning::PLAYER_SPEED_DEFAULT,
+        ),
+        (
+            TuningId::PlayerHealth,
+            "player_health",
+            crate::tuning::PLAYER_HEALTH_DEFAULT,
+        ),
+        (
+            TuningId::CameraViewportWidth,
+            "camera_viewport_width",
+            crate::tuning::CAMERA_VIEWPORT_WIDTH_DEFAULT,
+        ),
+        (
+            TuningId::PlayerAnimationEccentricity,
+            "player_animation_eccentricity",
+            crate::tuning::PLAYER_ANIMATION_ECCENTRICITY_DEFAULT,
+        ),
+        (
+            TuningId::PlayerAnimationScale,
+            "player_animation_scale",
+            crate::tuning::PLAYER_ANIMATION_SCALE_DEFAULT,
+        ),
+        (
+            TuningId::PlayerAnimationOffsetX,
+            "player_animation_offset_x",
+            crate::tuning::PLAYER_ANIMATION_OFFSET_X_DEFAULT,
+        ),
+        (
+            TuningId::PlayerAnimationOffsetY,
+            "player_animation_offset_y",
+            crate::tuning::PLAYER_ANIMATION_OFFSET_Y_DEFAULT,
+        ),
+        (
+            TuningId::PlayerAnimationFollowSpeed,
+            "player_animation_follow_speed",
+            crate::tuning::PLAYER_ANIMATION_FOLLOW_SPEED_DEFAULT,
+        ),
+    ];
+
+    for (id, _, _) in entries {
+        if !tuning.get(id).is_finite() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "tuning values must be finite numbers",
+            ));
+        }
+    }
+
+    let mut pending_entries = Vec::new();
+    for (id, key, default) in entries {
+        let value = tuning.get(id);
+        if value != default {
+            pending_entries.push(format!("  \"{key}\": {value}"));
+        }
+    }
+
+    let contents = if pending_entries.is_empty() {
+        String::new()
+    } else {
+        format!("{{\n{}\n}}\n", pending_entries.join(",\n"))
+    };
+    fs::write(path, contents)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn save_pending_tuning(tuning: &TuningValues) -> io::Result<()> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(PENDING_TUNING_FILE);
+    write_pending_tuning(&path, tuning)
+}
 
 pub(super) fn spawn_float_tuning_control(
     parent: &mut ChildSpawnerCommands<'_>,
@@ -133,7 +215,7 @@ pub(super) fn save_tuning_on_activate(
     tuning: Res<crate::tuning::TuningValues>,
 ) {
     if save_buttons.get(activate.entity).is_ok()
-        && let Err(error) = tuning.save_pending_file()
+        && let Err(error) = save_pending_tuning(&tuning)
     {
         error!("Could not save tuning values: {error}");
     }
@@ -177,4 +259,67 @@ pub(super) fn drag_value_delta(delta_x: f32, shift_pressed: bool, control_presse
     let shift_multiplier = if shift_pressed { 0.1 } else { 1.0 };
     let control_multiplier = if control_pressed { 10.0 } else { 1.0 };
     delta_x * DRAG_VALUE_PER_PIXEL * shift_multiplier * control_multiplier
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saves_animation_values_to_the_pending_tuning_file() {
+        let path = std::env::temp_dir().join(format!(
+            "rl-animation-tuning-pending-{}.json",
+            std::process::id()
+        ));
+        let mut tuning = TuningValues::default();
+        tuning.set(TuningId::PlayerAnimationEccentricity, 0.6);
+        tuning.set(TuningId::PlayerAnimationScale, 2.0);
+        tuning.set(TuningId::PlayerAnimationOffsetX, 1.5);
+        tuning.set(TuningId::PlayerAnimationFollowSpeed, 12.0);
+
+        write_pending_tuning(&path, &tuning).unwrap();
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            "{\n  \"player_animation_eccentricity\": 0.6,\n  \"player_animation_scale\": 2,\n  \"player_animation_offset_x\": 1.5,\n  \"player_animation_follow_speed\": 12\n}\n"
+        );
+        fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn writes_only_non_default_values_and_empties_file_at_defaults() {
+        let path =
+            std::env::temp_dir().join(format!("rl-tuning-pending-{}.json", std::process::id()));
+        let mut tuning = TuningValues::default();
+        tuning.set(TuningId::PlayerSpeed, 14.0);
+        tuning.set(TuningId::CameraViewportWidth, 45.0);
+
+        write_pending_tuning(&path, &tuning).unwrap();
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            "{\n  \"player_speed\": 14,\n  \"camera_viewport_width\": 45\n}\n"
+        );
+
+        tuning.set(TuningId::PlayerSpeed, crate::tuning::PLAYER_SPEED_DEFAULT);
+        tuning.set(
+            TuningId::CameraViewportWidth,
+            crate::tuning::CAMERA_VIEWPORT_WIDTH_DEFAULT,
+        );
+        write_pending_tuning(&path, &tuning).expect("writing unchanged tuning should succeed");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "");
+        fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn rejects_non_finite_values() {
+        let path =
+            std::env::temp_dir().join(format!("rl-tuning-invalid-{}.json", std::process::id()));
+        let mut tuning = TuningValues::default();
+        tuning.set(TuningId::PlayerSpeed, f32::NAN);
+
+        assert_eq!(
+            write_pending_tuning(&path, &tuning).unwrap_err().kind(),
+            io::ErrorKind::InvalidInput
+        );
+        assert!(!path.exists());
+    }
 }
