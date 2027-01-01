@@ -62,7 +62,6 @@ impl TuningValues {
     }
 
     pub fn set(&mut self, id: TuningId, value: f32) {
-        // Only ever clamp tuning values; never reject or unwrap them, as that can cause Rust panics.
         match id {
             TuningId::PlayerSpeed => self.player_speed = value,
             TuningId::PlayerHealth => self.player_health = value,
