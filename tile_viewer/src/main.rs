@@ -1,12 +1,12 @@
 use macroquad::prelude::*;
 
 const TILE_SIZE: f32 = 10.0;
-const MIN_GRID_SIZE: usize = 5;
-const MAX_GRID_SIZE: usize = 10;
+const MIN_GRID_SIZE: usize = 10;
+const MAX_GRID_SIZE: usize = 50;
 const MIN_ZOOM: f32 = 0.25;
 const MAX_ZOOM: f32 = 8.0;
 const BLOB_RADIUS: f32 = 0.72;
-const BORDER_NOISE: f32 = 0.13;
+const BORDER_NOISE: f32 = 0.03;
 const TILE_COLORS: [Color; 5] = [
     Color::new(0.35, 0.78, 0.67, 1.0),
     Color::new(0.95, 0.58, 0.35, 1.0),
