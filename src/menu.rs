@@ -89,17 +89,21 @@ pub fn on_main_menu_button_activated(
     next_state.set(GameState::MainMenu);
 }
 
-pub fn open_pause_menu_on_input(
+pub fn toggle_pause_menu_on_input(
     transition: On<InputTransition>,
     current_state: Res<State<GameState>>,
     mut next_state: ResMut<NextState<GameState>>,
 ) {
-    if transition.action == InputAction::OpenPauseMenu
-        && transition.phase == InputPhase::Pressed
-        && *current_state.get() == GameState::GameCombat
-    {
-        next_state.set(GameState::PauseMenu);
+    if transition.action != InputAction::OpenPauseMenu || transition.phase != InputPhase::Pressed {
+        return;
     }
+
+    let target_state = match *current_state.get() {
+        GameState::GameCombat => GameState::PauseMenu,
+        GameState::PauseMenu => GameState::GameCombat,
+        GameState::MainMenu => return,
+    };
+    next_state.set(target_state);
 }
 
 pub fn despawn_menu(mut commands: Commands, menus: Query<Entity, With<MenuRoot>>) {

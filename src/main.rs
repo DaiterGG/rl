@@ -55,7 +55,7 @@ fn main() {
         .init_state::<game_state::GameState>()
         .add_observer(menu::on_resume_button_activated)
         .add_observer(menu::on_main_menu_button_activated)
-        .add_observer(menu::open_pause_menu_on_input)
+        .add_observer(menu::toggle_pause_menu_on_input)
         .add_systems(Startup, (camera::spawn_camera, init_game_world))
         .add_systems(OnEnter(game_state::GameState::MainMenu), menu::spawn_menu)
         .add_systems(OnExit(game_state::GameState::MainMenu), menu::despawn_menu)
