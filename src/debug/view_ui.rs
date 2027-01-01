@@ -215,6 +215,15 @@ fn spawn_view_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                         tuning.get(TuningId::PlayerAnimationOffsetY),
                         3,
                     );
+                    spawn_float_tuning_control(
+                        editor,
+                        TuningId::PlayerAnimationFollowSpeed,
+                        "Follow Speed",
+                        "player_animation_follow_speed",
+                        false,
+                        tuning.get(TuningId::PlayerAnimationFollowSpeed),
+                        4,
+                    );
                 });
             panel
                 .spawn(Node {

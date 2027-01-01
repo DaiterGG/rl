@@ -10,6 +10,7 @@ pub const PLAYER_ANIMATION_ECCENTRICITY_DEFAULT: f32 = 0.97;
 pub const PLAYER_ANIMATION_SCALE_DEFAULT: f32 = 0.46;
 pub const PLAYER_ANIMATION_OFFSET_X_DEFAULT: f32 = 0.0;
 pub const PLAYER_ANIMATION_OFFSET_Y_DEFAULT: f32 = -0.28;
+pub const PLAYER_ANIMATION_FOLLOW_SPEED_DEFAULT: f32 = 8.0;
 pub const PENDING_TUNING_FILE: &str = "tuning-pending.json";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -21,6 +22,7 @@ pub enum TuningId {
     PlayerAnimationScale,
     PlayerAnimationOffsetX,
     PlayerAnimationOffsetY,
+    PlayerAnimationFollowSpeed,
 }
 
 #[derive(Resource)]
@@ -32,6 +34,7 @@ pub struct TuningValues {
     player_animation_scale: f32,
     player_animation_offset_x: f32,
     player_animation_offset_y: f32,
+    player_animation_follow_speed: f32,
 }
 
 impl Default for TuningValues {
@@ -44,6 +47,7 @@ impl Default for TuningValues {
             player_animation_scale: PLAYER_ANIMATION_SCALE_DEFAULT,
             player_animation_offset_x: PLAYER_ANIMATION_OFFSET_X_DEFAULT,
             player_animation_offset_y: PLAYER_ANIMATION_OFFSET_Y_DEFAULT,
+            player_animation_follow_speed: PLAYER_ANIMATION_FOLLOW_SPEED_DEFAULT,
         }
     }
 }
@@ -58,6 +62,7 @@ impl TuningValues {
             TuningId::PlayerAnimationScale => self.player_animation_scale,
             TuningId::PlayerAnimationOffsetX => self.player_animation_offset_x,
             TuningId::PlayerAnimationOffsetY => self.player_animation_offset_y,
+            TuningId::PlayerAnimationFollowSpeed => self.player_animation_follow_speed,
         }
     }
 
@@ -72,6 +77,9 @@ impl TuningValues {
             TuningId::PlayerAnimationScale => self.player_animation_scale = value.clamp(0.1, 5.0),
             TuningId::PlayerAnimationOffsetX => self.player_animation_offset_x = value,
             TuningId::PlayerAnimationOffsetY => self.player_animation_offset_y = value,
+            TuningId::PlayerAnimationFollowSpeed => {
+                self.player_animation_follow_speed = value.clamp(0.0, 100.0)
+            }
         }
     }
 
@@ -91,6 +99,7 @@ impl TuningValues {
             || !self.player_animation_scale.is_finite()
             || !self.player_animation_offset_x.is_finite()
             || !self.player_animation_offset_y.is_finite()
+            || !self.player_animation_follow_speed.is_finite()
         {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -135,6 +144,12 @@ impl TuningValues {
                 self.player_animation_offset_y
             ));
         }
+        if self.player_animation_follow_speed != defaults.player_animation_follow_speed {
+            entries.push(format!(
+                "  \"player_animation_follow_speed\": {}",
+                self.player_animation_follow_speed
+            ));
+        }
 
         let contents = if entries.is_empty() {
             String::new()
@@ -175,6 +190,10 @@ mod tests {
             tuning.get(TuningId::PlayerAnimationOffsetY),
             PLAYER_ANIMATION_OFFSET_Y_DEFAULT
         );
+        assert_eq!(
+            tuning.get(TuningId::PlayerAnimationFollowSpeed),
+            PLAYER_ANIMATION_FOLLOW_SPEED_DEFAULT
+        );
     }
 
     #[test]
@@ -199,9 +218,11 @@ mod tests {
         let mut tuning = TuningValues::default();
         tuning.set(TuningId::PlayerAnimationEccentricity, 2.0);
         tuning.set(TuningId::PlayerAnimationScale, 0.0);
+        tuning.set(TuningId::PlayerAnimationFollowSpeed, -1.0);
 
         assert_eq!(tuning.get(TuningId::PlayerAnimationEccentricity), 0.99);
         assert_eq!(tuning.get(TuningId::PlayerAnimationScale), 0.1);
+        assert_eq!(tuning.get(TuningId::PlayerAnimationFollowSpeed), 0.0);
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -215,11 +236,12 @@ mod tests {
         tuning.set(TuningId::PlayerAnimationEccentricity, 0.6);
         tuning.set(TuningId::PlayerAnimationScale, 2.0);
         tuning.set(TuningId::PlayerAnimationOffsetX, 1.5);
+        tuning.set(TuningId::PlayerAnimationFollowSpeed, 12.0);
 
         tuning.write_pending_file(&path).unwrap();
         assert_eq!(
             std::fs::read_to_string(&path).unwrap(),
-            "{\n  \"player_animation_eccentricity\": 0.6,\n  \"player_animation_scale\": 2,\n  \"player_animation_offset_x\": 1.5\n}\n"
+            "{\n  \"player_animation_eccentricity\": 0.6,\n  \"player_animation_scale\": 2,\n  \"player_animation_offset_x\": 1.5,\n  \"player_animation_follow_speed\": 12\n}\n"
         );
         std::fs::remove_file(path).unwrap();
     }

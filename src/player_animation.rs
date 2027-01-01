@@ -82,11 +82,14 @@ pub fn spawn_movement_indicator_visuals(
 }
 
 pub fn update_movement_indicator_direction(
+    time: Res<Time<Virtual>>,
     tuning: Res<TuningValues>,
     mut players: Query<(&Velocity, &mut MovementIndicator, &Children), With<Player>>,
     mut visuals: Query<&mut Transform, With<MovementIndicatorVisual>>,
 ) {
     let orbit = MovementIndicatorOrbit::from_tuning(&tuning);
+    let follow_factor =
+        (time.delta_secs() * tuning.get(TuningId::PlayerAnimationFollowSpeed)).clamp(0.0, 1.0);
 
     for (velocity, mut indicator, children) in &mut players {
         if velocity.0.length_squared() > f32::EPSILON {
@@ -103,7 +106,11 @@ pub fn update_movement_indicator_direction(
         let depth = marker_depth(ellipse_point);
         for child in children.iter() {
             if let Ok(mut transform) = visuals.get_mut(child) {
-                transform.translation = marker_offset.extend(depth);
+                transform.translation = transform
+                    .translation
+                    .truncate()
+                    .lerp(marker_offset, follow_factor)
+                    .extend(depth);
             }
         }
     }
