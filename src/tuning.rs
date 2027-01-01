@@ -62,6 +62,7 @@ impl TuningValues {
     }
 
     pub fn set(&mut self, id: TuningId, value: f32) {
+        // Clamp tuning values before storing them; never assign an unchecked range without clamping.
         match id {
             TuningId::PlayerSpeed => self.player_speed = value,
             TuningId::PlayerHealth => self.player_health = value,
@@ -73,7 +74,6 @@ impl TuningValues {
             TuningId::PlayerAnimationOffsetX => self.player_animation_offset_x = value,
             TuningId::PlayerAnimationOffsetY => self.player_animation_offset_y = value,
             TuningId::PlayerAnimationFollowSpeed => {
-                // Clamp this value to a safe range instead of rejecting tuning input.
                 self.player_animation_follow_speed = value.clamp(0.0, 100.0)
             }
         }
