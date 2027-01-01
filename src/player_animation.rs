@@ -51,12 +51,8 @@ impl MovementIndicatorOrbit {
         }
     }
 
-    fn ellipse_point_at_angle(self, angle: f32) -> Vec2 {
-        ellipse_point(angle, self.semi_major, self.semi_minor)
-    }
-
     pub fn point_at_angle(self, angle: f32) -> Vec2 {
-        self.offset + self.ellipse_point_at_angle(angle)
+        self.offset + ellipse_point(angle, self.semi_major, self.semi_minor)
     }
 }
 
@@ -102,7 +98,7 @@ pub fn update_movement_indicator_direction(
             orbit.semi_major,
             orbit.semi_minor,
         );
-        let ellipse_point = orbit.ellipse_point_at_angle(angle);
+        let ellipse_point = ellipse_point(angle, orbit.semi_major, orbit.semi_minor);
         let marker_offset = orbit.offset + ellipse_point;
         let depth = marker_depth(ellipse_point);
         for child in children.iter() {
