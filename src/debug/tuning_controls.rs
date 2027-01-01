@@ -3,7 +3,7 @@ use bevy::{
     picking::hover::Hovered,
     prelude::*,
     text::{EditableText, TextCursorStyle},
-    ui_widgets::{Button, TextInput},
+    ui_widgets::{Activate, Button, TextInput},
 };
 
 use crate::tuning::TuningId;
@@ -16,15 +16,31 @@ pub(super) struct FloatTuningInput(pub TuningId);
 #[derive(Component)]
 pub(super) struct FloatTuningDragHandle(pub TuningId);
 
+#[derive(Component)]
+pub(super) struct FloatTuningEntry {
+    pub label: &'static str,
+    pub key: &'static str,
+}
+
+#[derive(Component)]
+pub(super) struct SearchableTuningEntry;
+
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Component)]
+pub(super) struct SaveTuningButton;
+
 pub(super) fn spawn_float_tuning_control(
     parent: &mut ChildSpawnerCommands<'_>,
     id: TuningId,
-    label: &str,
+    label: &'static str,
+    key: &'static str,
+    searchable: bool,
     value: f32,
     tab_index: i32,
 ) {
-    parent
-        .spawn(Node {
+    let mut entry = parent.spawn((
+        FloatTuningEntry { label, key },
+        Node {
             width: Val::Percent(100.0),
             height: Val::Px(27.0),
             flex_direction: FlexDirection::Row,
@@ -32,55 +48,95 @@ pub(super) fn spawn_float_tuning_control(
             column_gap: Val::Px(4.0),
             padding: UiRect::horizontal(Val::Px(4.0)),
             ..default()
-        })
-        .with_children(|row| {
-            row.spawn((
-                Text::new(label),
-                TextFont::from_font_size(11.0),
-                TextColor(Color::WHITE),
-                Node {
-                    flex_grow: 1.0,
-                    min_width: Val::Px(0.0),
-                    ..default()
-                },
-            ));
+        },
+        BackgroundColor(Color::srgba(0.08, 0.09, 0.12, 0.78)),
+    ));
+    if searchable {
+        entry.insert(SearchableTuningEntry);
+    }
 
-            row.spawn((
-                FloatTuningInput(id),
-                TextInput,
-                EditableText::new(value.to_string()),
-                TextCursorStyle::default(),
-                TabIndex(tab_index),
-                TextFont::from_font_size(11.0),
-                TextColor(Color::WHITE),
-                Node {
-                    width: Val::Px(68.0),
-                    height: Val::Px(22.0),
-                    padding: UiRect::horizontal(Val::Px(3.0)),
-                    ..default()
-                },
-                BackgroundColor(Color::srgba(0.12, 0.14, 0.19, 0.8)),
-            ));
+    entry.with_children(|row| {
+        row.spawn((
+            Text::new(label),
+            TextFont::from_font_size(11.0),
+            TextColor(Color::WHITE),
+            Node {
+                flex_grow: 1.0,
+                min_width: Val::Px(0.0),
+                ..default()
+            },
+        ));
 
-            row.spawn((
-                Button,
-                Hovered::default(),
-                FloatTuningDragHandle(id),
-                Node {
-                    width: Val::Px(22.0),
-                    height: Val::Px(22.0),
-                    justify_content: JustifyContent::Center,
-                    align_items: AlignItems::Center,
-                    ..default()
-                },
-                BackgroundColor(Color::srgba(0.2, 0.22, 0.28, 0.9)),
-                children![(
-                    Text::new("<>"),
-                    TextFont::from_font_size(10.0),
-                    TextColor(Color::WHITE),
-                )],
-            ));
-        });
+        row.spawn((
+            FloatTuningInput(id),
+            TextInput,
+            EditableText::new(value.to_string()),
+            TextCursorStyle::default(),
+            TabIndex(tab_index),
+            TextFont::from_font_size(11.0),
+            TextColor(Color::WHITE),
+            Node {
+                width: Val::Px(68.0),
+                height: Val::Px(22.0),
+                padding: UiRect::horizontal(Val::Px(3.0)),
+                ..default()
+            },
+            BackgroundColor(Color::srgba(0.12, 0.14, 0.19, 0.8)),
+        ));
+
+        row.spawn((
+            Button,
+            Hovered::default(),
+            FloatTuningDragHandle(id),
+            Node {
+                width: Val::Px(22.0),
+                height: Val::Px(22.0),
+                justify_content: JustifyContent::Center,
+                align_items: AlignItems::Center,
+                ..default()
+            },
+            BackgroundColor(Color::srgba(0.2, 0.22, 0.28, 0.9)),
+            children![(
+                Text::new("<>"),
+                TextFont::from_font_size(10.0),
+                TextColor(Color::WHITE),
+            )],
+        ));
+
+        #[cfg(not(target_arch = "wasm32"))]
+        row.spawn((
+            Button,
+            Hovered::default(),
+            SaveTuningButton,
+            Node {
+                min_width: Val::Px(30.0),
+                height: Val::Px(22.0),
+                justify_content: JustifyContent::Center,
+                align_items: AlignItems::Center,
+                padding: UiRect::horizontal(Val::Px(2.0)),
+                ..default()
+            },
+            BackgroundColor(Color::srgb(0.16, 0.32, 0.22)),
+            children![(
+                Text::new("Save"),
+                TextFont::from_font_size(9.0),
+                TextColor(Color::WHITE),
+            )],
+        ));
+    });
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) fn save_tuning_on_activate(
+    activate: On<Activate>,
+    save_buttons: Query<(), With<SaveTuningButton>>,
+    tuning: Res<crate::tuning::TuningValues>,
+) {
+    if save_buttons.get(activate.entity).is_ok()
+        && let Err(error) = tuning.save_pending_file()
+    {
+        error!("Could not save tuning values: {error}");
+    }
 }
 
 pub(super) fn update_float_tuning_inputs(

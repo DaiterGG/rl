@@ -113,7 +113,12 @@ mod tests {
 
     use crate::{debug::DebugUi, tuning::TuningValues};
 
-    use super::{DebugScreenButton, DebugUiPlugin};
+    #[cfg(not(target_arch = "wasm32"))]
+    use super::tuning_controls::SaveTuningButton;
+    use super::{
+        DebugScreenButton, DebugUiPlugin,
+        tuning_controls::{FloatTuningDragHandle, FloatTuningInput},
+    };
 
     #[test]
     fn debug_tabs_startup_with_shared_navigation() {
@@ -132,5 +137,14 @@ mod tests {
 
         let mut tabs = app.world_mut().query::<&DebugScreenButton>();
         assert_eq!(tabs.iter(app.world()).count(), 4);
+
+        let mut inputs = app.world_mut().query::<&FloatTuningInput>();
+        assert_eq!(inputs.iter(app.world()).count(), 7);
+        let mut drag_handles = app.world_mut().query::<&FloatTuningDragHandle>();
+        assert_eq!(drag_handles.iter(app.world()).count(), 7);
+        #[cfg(not(target_arch = "wasm32"))]
+        let mut save_buttons = app.world_mut().query::<&SaveTuningButton>();
+        #[cfg(not(target_arch = "wasm32"))]
+        assert_eq!(save_buttons.iter(app.world()).count(), 7);
     }
 }

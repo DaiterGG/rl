@@ -53,8 +53,6 @@ impl Plugin for CameraViewPlugin {
             .add_observer(toggle_cursor_zoom_on_activate)
             .add_observer(zoom_camera_on_activate)
             .add_observer(toggle_animation_editor_on_activate);
-        #[cfg(not(target_arch = "wasm32"))]
-        app.add_observer(save_animation_tuning_on_activate);
     }
 }
 
@@ -90,10 +88,6 @@ struct AnimationEditorToggleLabel;
 
 #[derive(Component)]
 struct AnimationEditorPanel;
-
-#[cfg(not(target_arch = "wasm32"))]
-#[derive(Component)]
-struct SaveAnimationTuningButton;
 
 #[derive(Default)]
 struct AnimationDragState {
@@ -189,6 +183,8 @@ fn spawn_view_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                         editor,
                         TuningId::PlayerAnimationEccentricity,
                         "Eccentricity",
+                        "player_animation_eccentricity",
+                        false,
                         tuning.get(TuningId::PlayerAnimationEccentricity),
                         0,
                     );
@@ -196,6 +192,8 @@ fn spawn_view_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                         editor,
                         TuningId::PlayerAnimationScale,
                         "Scale",
+                        "player_animation_scale",
+                        false,
                         tuning.get(TuningId::PlayerAnimationScale),
                         1,
                     );
@@ -203,6 +201,8 @@ fn spawn_view_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                         editor,
                         TuningId::PlayerAnimationOffsetX,
                         "Offset X",
+                        "player_animation_offset_x",
+                        false,
                         tuning.get(TuningId::PlayerAnimationOffsetX),
                         2,
                     );
@@ -210,28 +210,11 @@ fn spawn_view_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                         editor,
                         TuningId::PlayerAnimationOffsetY,
                         "Offset Y",
+                        "player_animation_offset_y",
+                        false,
                         tuning.get(TuningId::PlayerAnimationOffsetY),
                         3,
                     );
-                    #[cfg(not(target_arch = "wasm32"))]
-                    editor.spawn((
-                        Button,
-                        Hovered::default(),
-                        SaveAnimationTuningButton,
-                        Node {
-                            width: Val::Percent(100.0),
-                            height: Val::Px(24.0),
-                            justify_content: JustifyContent::Center,
-                            align_items: AlignItems::Center,
-                            ..default()
-                        },
-                        BackgroundColor(Color::srgb(0.16, 0.32, 0.22)),
-                        children![(
-                            Text::new("Save tuning values"),
-                            TextFont::from_font_size(10.0),
-                            TextColor(Color::WHITE),
-                        )],
-                    ));
                 });
             panel
                 .spawn(Node {
@@ -413,19 +396,6 @@ fn toggle_animation_editor_on_activate(
     if buttons.get(activate.entity).is_ok() {
         debug_ui.player_animation_edit_enabled = !debug_ui.player_animation_edit_enabled;
         input_focus.clear();
-    }
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-fn save_animation_tuning_on_activate(
-    activate: On<Activate>,
-    buttons: Query<(), With<SaveAnimationTuningButton>>,
-    tuning: Res<TuningValues>,
-) {
-    if buttons.get(activate.entity).is_ok()
-        && let Err(error) = tuning.save_pending_file()
-    {
-        error!("Could not save player animation tuning values: {error}");
     }
 }
 

@@ -8,7 +8,7 @@ use bevy::{
     prelude::*,
     text::{EditableText, TextCursorStyle},
     ui::Pressed,
-    ui_widgets::{Activate, Button, TextInput},
+    ui_widgets::TextInput,
 };
 
 use crate::{
@@ -16,7 +16,16 @@ use crate::{
     tuning::{TuningId, TuningValues},
 };
 
-use super::{spawn_debug_screen_tabs, tuning_controls::drag_value_delta};
+use super::{
+    spawn_debug_screen_tabs,
+    tuning_controls::{
+        FloatTuningDragHandle, FloatTuningEntry, FloatTuningInput, SearchableTuningEntry,
+        drag_value_delta, spawn_float_tuning_control,
+    },
+};
+
+#[cfg(not(target_arch = "wasm32"))]
+use super::tuning_controls::save_tuning_on_activate;
 
 const TUNING_ENTRIES: [(TuningId, &str, &str); 3] = [
     (TuningId::PlayerSpeed, "Player speed", "player_speed"),
@@ -47,22 +56,6 @@ struct TuningPanel;
 
 #[derive(Component)]
 struct SearchInput;
-
-#[derive(Component)]
-struct TuningEntry {
-    label: &'static str,
-    key: &'static str,
-}
-
-#[derive(Component)]
-struct TuningDragField(TuningId);
-
-#[derive(Component)]
-struct TuningValueInput(TuningId);
-
-#[cfg(not(target_arch = "wasm32"))]
-#[derive(Component)]
-struct SaveTuningButton;
 
 #[derive(Resource, Default)]
 struct DragState {
@@ -121,89 +114,15 @@ fn spawn_tuning_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                 });
 
             for (index, (id, label, key)) in TUNING_ENTRIES.into_iter().enumerate() {
-                panel
-                    .spawn((
-                        TuningEntry { label, key },
-                        Node {
-                            width: Val::Percent(100.0),
-                            height: Val::Px(27.0),
-                            flex_direction: FlexDirection::Row,
-                            align_items: AlignItems::Center,
-                            column_gap: Val::Px(4.0),
-                            padding: UiRect::horizontal(Val::Px(4.0)),
-                            ..default()
-                        },
-                        BackgroundColor(Color::srgba(0.08, 0.09, 0.12, 0.78)),
-                    ))
-                    .with_children(|row| {
-                        row.spawn((
-                            Text::new(label),
-                            TextFont::from_font_size(11.0),
-                            TextColor(Color::WHITE),
-                            Node {
-                                flex_grow: 1.0,
-                                min_width: Val::Px(0.0),
-                                ..default()
-                            },
-                        ));
-
-                        row.spawn((
-                            TuningValueInput(id),
-                            TextInput,
-                            EditableText::new(tuning.get(id).to_string()),
-                            TextCursorStyle::default(),
-                            TabIndex(index as i32 + 1),
-                            TextFont::from_font_size(11.0),
-                            TextColor(Color::WHITE),
-                            Node {
-                                width: Val::Px(68.0),
-                                height: Val::Px(22.0),
-                                padding: UiRect::horizontal(Val::Px(3.0)),
-                                ..default()
-                            },
-                            BackgroundColor(Color::srgba(0.12, 0.14, 0.19, 0.8)),
-                        ));
-
-                        row.spawn((
-                            Button,
-                            Hovered::default(),
-                            TuningDragField(id),
-                            Node {
-                                width: Val::Px(22.0),
-                                height: Val::Px(22.0),
-                                justify_content: JustifyContent::Center,
-                                align_items: AlignItems::Center,
-                                ..default()
-                            },
-                            BackgroundColor(Color::srgba(0.2, 0.22, 0.28, 0.9)),
-                            children![(
-                                Text::new("<>"),
-                                TextFont::from_font_size(10.0),
-                                TextColor(Color::WHITE),
-                            )],
-                        ));
-
-                        #[cfg(not(target_arch = "wasm32"))]
-                        row.spawn((
-                            Button,
-                            Hovered::default(),
-                            SaveTuningButton,
-                            Node {
-                                min_width: Val::Px(30.0),
-                                height: Val::Px(22.0),
-                                justify_content: JustifyContent::Center,
-                                align_items: AlignItems::Center,
-                                padding: UiRect::horizontal(Val::Px(2.0)),
-                                ..default()
-                            },
-                            BackgroundColor(Color::srgb(0.16, 0.32, 0.22)),
-                            children![(
-                                Text::new("Save"),
-                                TextFont::from_font_size(9.0),
-                                TextColor(Color::WHITE),
-                            )],
-                        ));
-                    });
+                spawn_float_tuning_control(
+                    panel,
+                    id,
+                    label,
+                    key,
+                    true,
+                    tuning.get(id),
+                    index as i32 + 1,
+                );
             }
         });
 }
@@ -229,11 +148,11 @@ fn sync_panel_visibility(
 }
 
 fn update_entries(
-    search_inputs: Query<&EditableText, (With<SearchInput>, Without<TuningValueInput>)>,
+    search_inputs: Query<&EditableText, (With<SearchInput>, Without<FloatTuningInput>)>,
     input_focus: Res<InputFocus>,
     mut tuning: ResMut<TuningValues>,
-    mut entries: Query<(&TuningEntry, &mut Node)>,
-    mut value_inputs: Query<(Entity, &TuningValueInput, &mut EditableText), Without<SearchInput>>,
+    mut entries: Query<(&FloatTuningEntry, &mut Node), With<SearchableTuningEntry>>,
+    mut value_inputs: Query<(Entity, &FloatTuningInput, &mut EditableText), Without<SearchInput>>,
 ) {
     let search = search_inputs
         .single()
@@ -274,7 +193,7 @@ fn drag_values(
     mut mouse_motion: MessageReader<MouseMotion>,
     mut windows: Query<&mut Window>,
     time: Res<Time>,
-    fields: Query<(&Hovered, Has<Pressed>, &TuningDragField)>,
+    fields: Query<(&Hovered, Has<Pressed>, &FloatTuningDragHandle)>,
     mut input_focus: ResMut<InputFocus>,
     mut drag: ResMut<DragState>,
     mut tuning: ResMut<TuningValues>,
@@ -362,19 +281,6 @@ fn wrap_cursor_at_horizontal_edge(cursor: Vec2, window_width: f32) -> Option<Vec
         ))
     } else {
         None
-    }
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-fn save_tuning_on_activate(
-    activate: On<Activate>,
-    save_buttons: Query<(), With<SaveTuningButton>>,
-    tuning: Res<TuningValues>,
-) {
-    if save_buttons.get(activate.entity).is_ok()
-        && let Err(error) = tuning.save_pending_file()
-    {
-        error!("Could not save tuning values: {error}");
     }
 }
 
