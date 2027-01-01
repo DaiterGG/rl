@@ -1,9 +1,9 @@
 use bevy::prelude::*;
 
 use crate::{
+    input_events::MouseWorldPosition,
     player::Player,
     tuning::{TuningId, TuningValues},
-    velocity::Velocity,
 };
 
 const MOVEMENT_INDICATOR_RADIUS: f32 = 1.5;
@@ -85,17 +85,23 @@ pub fn spawn_movement_indicator_visuals(
 
 pub fn update_movement_indicator_direction(
     time: Res<Time<Virtual>>,
+    mouse_world_position: Res<MouseWorldPosition>,
     tuning: Res<TuningValues>,
-    mut players: Query<(&Velocity, &mut MovementIndicator, &Children), With<Player>>,
-    mut visuals: Query<&mut Transform, With<MovementIndicatorVisual>>,
+    mut players: Query<(&Transform, &mut MovementIndicator, &Children), With<Player>>,
+    mut visuals: Query<&mut Transform, (With<MovementIndicatorVisual>, Without<Player>)>,
 ) {
     let orbit = MovementIndicatorOrbit::from_tuning(&tuning);
     let follow_factor =
         (time.delta_secs() * tuning.get(TuningId::PlayerAnimationFollowSpeed)).clamp(0.0, 1.0);
 
-    for (velocity, mut indicator, children) in &mut players {
-        if velocity.0.length_squared() > f32::EPSILON {
-            indicator.last_direction = velocity.0.normalize();
+    for (player_transform, mut indicator, children) in &mut players {
+        if let Some(mouse_position) = mouse_world_position.0
+            && let Some(direction) = direction_from_player_to_mouse(
+                player_transform.translation.truncate(),
+                mouse_position,
+            )
+        {
+            indicator.last_direction = direction;
         }
 
         let target_angle = ellipse_angle_for_direction(
@@ -113,6 +119,11 @@ pub fn update_movement_indicator_direction(
             }
         }
     }
+}
+
+fn direction_from_player_to_mouse(player_position: Vec2, mouse_position: Vec2) -> Option<Vec2> {
+    let direction = mouse_position - player_position;
+    (direction.length_squared() > f32::EPSILON).then(|| direction.normalize())
 }
 
 fn lerp_angle(current: f32, target: f32, factor: f32) -> f32 {
@@ -160,6 +171,19 @@ mod tests {
 
         assert!(point.x < 0.0);
         assert!(((point.x / 2.0).powi(2) + point.y.powi(2) - 1.0).abs() < 0.00001);
+    }
+
+    #[test]
+    fn mouse_direction_is_relative_to_player_and_undefined_at_player_position() {
+        let player_position = Vec2::new(4.0, -2.0);
+        let mouse_position = Vec2::new(7.0, 2.0);
+        let direction = direction_from_player_to_mouse(player_position, mouse_position).unwrap();
+
+        assert!(direction.distance(Vec2::new(3.0, 4.0).normalize()) < 0.00001);
+        assert_eq!(
+            direction_from_player_to_mouse(player_position, player_position),
+            None
+        );
     }
 
     #[test]
