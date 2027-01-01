@@ -38,17 +38,7 @@ fn apply_pending_tuning() -> Result<(), String> {
     let mut defaults = original_defaults.clone();
 
     for (key, value) in values {
-        let constant = match key.as_str() {
-            "player_speed" => "PLAYER_SPEED_DEFAULT",
-            "player_health" => "PLAYER_HEALTH_DEFAULT",
-            "camera_viewport_width" => "CAMERA_VIEWPORT_WIDTH_DEFAULT",
-            "player_animation_eccentricity" => "PLAYER_ANIMATION_ECCENTRICITY_DEFAULT",
-            "player_animation_scale" => "PLAYER_ANIMATION_SCALE_DEFAULT",
-            "player_animation_offset_x" => "PLAYER_ANIMATION_OFFSET_X_DEFAULT",
-            "player_animation_offset_y" => "PLAYER_ANIMATION_OFFSET_Y_DEFAULT",
-            "player_animation_follow_speed" => "PLAYER_ANIMATION_FOLLOW_SPEED_DEFAULT",
-            _ => return Err(format!("unknown tuning key: {key}")),
-        };
+        let constant = format!("{}_DEFAULT", key.to_ascii_uppercase());
         let number = value
             .as_f64()
             .ok_or_else(|| format!("{key} must have a numeric value"))?;
@@ -56,7 +46,7 @@ fn apply_pending_tuning() -> Result<(), String> {
         if !number.is_finite() {
             return Err(format!("{key} must be a finite f32 value"));
         }
-        defaults = replace_default(&defaults, constant, number)?;
+        defaults = replace_default(&defaults, &constant, number)?;
     }
 
     if defaults != original_defaults {
