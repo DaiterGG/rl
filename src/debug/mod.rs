@@ -36,8 +36,8 @@ fn spawn_debug_screen_tabs(parent: &mut ChildSpawnerCommands<'_>) {
         })
         .with_children(|tabs| {
             for (screen, label) in [
-                (DebugScreen::Tuning, "Tune"),
-                (DebugScreen::Controls, "Debug"),
+                (DebugScreen::Original, "Debug"),
+                (DebugScreen::View, "View"),
             ] {
                 tabs.spawn((
                     Button,
@@ -61,7 +61,7 @@ fn spawn_debug_screen_tabs(parent: &mut ChildSpawnerCommands<'_>) {
         });
 }
 
-fn debug_panel_node() -> Node {
+fn debug_tab_panel_node() -> Node {
     Node {
         position_type: PositionType::Absolute,
         left: Val::Px(6.0),

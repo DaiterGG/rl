@@ -14,8 +14,8 @@ pub struct DebugUi {
 #[derive(Clone, Copy, Component, Debug, Default, PartialEq, Eq)]
 pub enum DebugScreen {
     #[default]
-    Tuning,
-    Controls,
+    Original,
+    View,
 }
 
 #[derive(Component)]
@@ -25,7 +25,7 @@ impl Default for DebugUi {
     fn default() -> Self {
         Self {
             panel_open: false,
-            screen: DebugScreen::Tuning,
+            screen: DebugScreen::Original,
             hitboxes_enabled: false,
             player_wall_collision_enabled: true,
             cursor_zoom_enabled: false,

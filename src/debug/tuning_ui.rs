@@ -79,7 +79,7 @@ fn spawn_tuning_panel(mut commands: Commands, tuning: Res<TuningValues>) {
         .spawn((
             TuningPanel,
             GlobalZIndex(100),
-            super::debug_panel_node(),
+            super::debug_tab_panel_node(),
             TabGroup::default(),
         ))
         .with_children(|panel| {
@@ -217,7 +217,7 @@ fn sync_panel_visibility(
     mut input_focus: ResMut<InputFocus>,
 ) {
     for mut node in &mut tuning_panels {
-        let display = if debug_ui.panel_open && debug_ui.screen == DebugScreen::Tuning {
+        let display = if debug_ui.panel_open && debug_ui.screen == DebugScreen::Original {
             Display::Flex
         } else {
             Display::None
@@ -295,7 +295,7 @@ fn drag_values(
         return;
     };
 
-    if !debug_ui.panel_open || debug_ui.screen != DebugScreen::Tuning {
+    if !debug_ui.panel_open || debug_ui.screen != DebugScreen::Original {
         finish_drag(&mut drag);
         return;
     }
