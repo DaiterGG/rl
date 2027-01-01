@@ -62,14 +62,12 @@ impl TuningValues {
     }
 
     pub fn set(&mut self, id: TuningId, value: f32) {
-        // Clamp only values that require bounds to prevent Rust panics; never clamp any other tuning values.
+        // Clamp only values that require bounds to prevent Rust panics; never clamp values that will not crash the program
         match id {
             TuningId::PlayerSpeed => self.player_speed = value,
             TuningId::PlayerHealth => self.player_health = value,
             TuningId::CameraViewportWidth => self.camera_viewport_width = value,
-            TuningId::PlayerAnimationEccentricity => {
-                self.player_animation_eccentricity = value.clamp(0.0, 0.99)
-            }
+            TuningId::PlayerAnimationEccentricity => self.player_animation_eccentricity = value,
             TuningId::PlayerAnimationScale => self.player_animation_scale = value,
             TuningId::PlayerAnimationOffsetX => self.player_animation_offset_x = value,
             TuningId::PlayerAnimationOffsetY => self.player_animation_offset_y = value,
