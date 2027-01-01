@@ -7,8 +7,9 @@ use bevy::{
 };
 
 use crate::{
-    camera::{self, CameraFollowOffset},
+    camera,
     debug::{DebugScreen, DebugUi},
+    player::Player,
 };
 
 use super::spawn_debug_screen_tabs;
@@ -21,20 +22,23 @@ pub struct ViewUiPlugin;
 
 impl Plugin for ViewUiPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, spawn_view_panel)
+        app.init_resource::<ViewCameraOffset>()
+            .add_systems(Startup, spawn_view_panel)
+            .add_systems(Update, (sync_view_panel, update_view_controls))
             .add_systems(
                 Update,
-                (
-                    sync_view_panel,
-                    update_view_controls,
-                    zoom_with_mouse_wheel.after(camera::follow_player),
-                ),
+                (zoom_with_mouse_wheel, apply_camera_offset)
+                    .chain()
+                    .after(camera::follow_player),
             )
             .add_observer(toggle_time_on_activate)
             .add_observer(toggle_cursor_zoom_on_activate)
             .add_observer(zoom_camera_on_activate);
     }
 }
+
+#[derive(Resource, Default)]
+struct ViewCameraOffset(Vec2);
 
 #[derive(Component)]
 struct ViewPanel;
@@ -268,11 +272,12 @@ fn zoom_camera_on_activate(
     }
 }
 
-pub fn zoom_with_mouse_wheel(
+fn zoom_with_mouse_wheel(
     debug_ui: Res<DebugUi>,
     mut wheel_events: MessageReader<MouseWheel>,
     windows: Query<&Window>,
-    mut cameras: Query<(&mut Projection, &mut Transform, &mut CameraFollowOffset), With<Camera2d>>,
+    mut camera_offsets: ResMut<ViewCameraOffset>,
+    mut cameras: Query<&mut Projection, With<Camera2d>>,
 ) {
     if !debug_ui.panel_open || debug_ui.screen != DebugScreen::View || !debug_ui.cursor_zoom_enabled
     {
@@ -292,7 +297,7 @@ pub fn zoom_with_mouse_wheel(
             continue;
         }
 
-        let Ok((mut projection, mut transform, mut follow_offset)) = cameras.single_mut() else {
+        let Ok(mut projection) = cameras.single_mut() else {
             continue;
         };
         let Projection::Orthographic(orthographic) = &mut *projection else {
@@ -322,9 +327,28 @@ pub fn zoom_with_mouse_wheel(
         );
 
         orthographic.scale = new_scale;
-        transform.translation += translation_delta.extend(0.0);
-        follow_offset.0 += translation_delta;
+        camera_offsets.0 += translation_delta;
     }
+}
+
+fn apply_camera_offset(
+    camera_offset: Res<ViewCameraOffset>,
+    players: Query<&Transform, With<Player>>,
+    mut cameras: Query<&mut Transform, (With<Camera2d>, Without<Player>)>,
+) {
+    if camera_offset.0 == Vec2::ZERO {
+        return;
+    }
+
+    let Some(player_transform) = players.iter().next() else {
+        return;
+    };
+    let Some(mut camera_transform) = cameras.iter_mut().next() else {
+        return;
+    };
+
+    camera_transform.translation.x = player_transform.translation.x + camera_offset.0.x;
+    camera_transform.translation.y = player_transform.translation.y + camera_offset.0.y;
 }
 
 fn cursor_zoom_translation_delta(
