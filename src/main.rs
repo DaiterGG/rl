@@ -81,7 +81,8 @@ fn main() {
             (
                 camera::follow_player,
                 debug::draw_hitboxes,
-                player_animation::draw_movement_indicator,
+                player_animation::update_movement_indicator_direction,
+                debug::draw_movement_indicator,
             )
                 .chain()
                 .run_if(in_state(game_state::GameState::GameCombat)),

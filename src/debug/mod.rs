@@ -6,11 +6,13 @@ use bevy::{
 
 mod controls_ui;
 mod debug_ui;
+mod player_animation_debug;
 mod tuning_controls;
 mod tuning_ui;
 mod view_ui;
 
 pub use debug_ui::{DebugScreen, DebugScreenButton, DebugUi, draw_hitboxes};
+pub use player_animation_debug::draw_movement_indicator;
 
 pub struct DebugUiPlugin;
 
