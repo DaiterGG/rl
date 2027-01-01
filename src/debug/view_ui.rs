@@ -1,8 +1,10 @@
 use bevy::{
     camera::ScalingMode,
-    input::mouse::{MouseScrollUnit, MouseWheel},
+    input::mouse::{MouseMotion, MouseScrollUnit, MouseWheel},
+    input_focus::InputFocus,
     picking::hover::Hovered,
     prelude::*,
+    ui::Pressed,
     ui_widgets::{Activate, Button},
 };
 
@@ -10,9 +12,16 @@ use crate::{
     camera,
     debug::{DebugScreen, DebugUi},
     player::Player,
+    tuning::{TuningId, TuningValues},
 };
 
-use super::{debug_tab_panel_node, spawn_debug_screen_tabs};
+use super::{
+    debug_tab_panel_node, spawn_debug_screen_tabs,
+    tuning_controls::{
+        FloatTuningDragHandle, drag_value_delta, spawn_float_tuning_control,
+        update_float_tuning_inputs,
+    },
+};
 
 const MIN_CAMERA_SCALE: f32 = 0.2;
 const MAX_CAMERA_SCALE: f32 = 5.0;
@@ -24,7 +33,16 @@ impl Plugin for CameraViewPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<ViewCameraOffset>()
             .add_systems(Startup, spawn_view_panel)
-            .add_systems(Update, (sync_view_panel, update_view_controls))
+            .add_systems(
+                Update,
+                (
+                    sync_view_panel,
+                    sync_animation_editor,
+                    update_view_controls,
+                    update_float_tuning_inputs,
+                    drag_animation_tuning_values,
+                ),
+            )
             .add_systems(
                 Update,
                 (zoom_with_mouse_wheel, apply_camera_offset)
@@ -33,7 +51,10 @@ impl Plugin for CameraViewPlugin {
             )
             .add_observer(toggle_time_on_activate)
             .add_observer(toggle_cursor_zoom_on_activate)
-            .add_observer(zoom_camera_on_activate);
+            .add_observer(zoom_camera_on_activate)
+            .add_observer(toggle_animation_editor_on_activate);
+        #[cfg(not(target_arch = "wasm32"))]
+        app.add_observer(save_animation_tuning_on_activate);
     }
 }
 
@@ -61,7 +82,25 @@ struct ZoomInButton;
 #[derive(Component)]
 struct ZoomOutButton;
 
-fn spawn_view_panel(mut commands: Commands) {
+#[derive(Component)]
+struct AnimationEditorToggleButton;
+
+#[derive(Component)]
+struct AnimationEditorToggleLabel;
+
+#[derive(Component)]
+struct AnimationEditorPanel;
+
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Component)]
+struct SaveAnimationTuningButton;
+
+#[derive(Default)]
+struct AnimationDragState {
+    active: Option<TuningId>,
+}
+
+fn spawn_view_panel(mut commands: Commands, tuning: Res<TuningValues>) {
     commands
         .spawn((ViewPanel, GlobalZIndex(100), debug_tab_panel_node()))
         .with_children(|panel| {
@@ -110,6 +149,90 @@ fn spawn_view_panel(mut commands: Commands) {
                     TextColor(Color::WHITE),
                 )],
             ));
+            panel.spawn((
+                Button,
+                Hovered::default(),
+                AnimationEditorToggleButton,
+                Node {
+                    width: Val::Percent(100.0),
+                    height: Val::Px(26.0),
+                    justify_content: JustifyContent::Center,
+                    align_items: AlignItems::Center,
+                    ..default()
+                },
+                BackgroundColor(Color::srgb(0.2, 0.2, 0.24)),
+                children![(
+                    Text::new("Edit Player Animation"),
+                    AnimationEditorToggleLabel,
+                    TextFont::from_font_size(11.0),
+                    TextColor(Color::WHITE),
+                )],
+            ));
+            panel
+                .spawn((
+                    AnimationEditorPanel,
+                    Node {
+                        width: Val::Percent(100.0),
+                        flex_direction: FlexDirection::Column,
+                        row_gap: Val::Px(3.0),
+                        display: Display::None,
+                        ..default()
+                    },
+                ))
+                .with_children(|editor| {
+                    editor.spawn((
+                        Text::new("Player Animation"),
+                        TextFont::from_font_size(12.0),
+                        TextColor(Color::srgb(0.85, 0.88, 0.94)),
+                    ));
+                    spawn_float_tuning_control(
+                        editor,
+                        TuningId::PlayerAnimationEccentricity,
+                        "Eccentricity",
+                        tuning.get(TuningId::PlayerAnimationEccentricity),
+                        0,
+                    );
+                    spawn_float_tuning_control(
+                        editor,
+                        TuningId::PlayerAnimationScale,
+                        "Scale",
+                        tuning.get(TuningId::PlayerAnimationScale),
+                        1,
+                    );
+                    spawn_float_tuning_control(
+                        editor,
+                        TuningId::PlayerAnimationOffsetX,
+                        "Offset X",
+                        tuning.get(TuningId::PlayerAnimationOffsetX),
+                        2,
+                    );
+                    spawn_float_tuning_control(
+                        editor,
+                        TuningId::PlayerAnimationOffsetY,
+                        "Offset Y",
+                        tuning.get(TuningId::PlayerAnimationOffsetY),
+                        3,
+                    );
+                    #[cfg(not(target_arch = "wasm32"))]
+                    editor.spawn((
+                        Button,
+                        Hovered::default(),
+                        SaveAnimationTuningButton,
+                        Node {
+                            width: Val::Percent(100.0),
+                            height: Val::Px(24.0),
+                            justify_content: JustifyContent::Center,
+                            align_items: AlignItems::Center,
+                            ..default()
+                        },
+                        BackgroundColor(Color::srgb(0.16, 0.32, 0.22)),
+                        children![(
+                            Text::new("Save tuning values"),
+                            TextFont::from_font_size(10.0),
+                            TextColor(Color::WHITE),
+                        )],
+                    ));
+                });
             panel
                 .spawn(Node {
                     width: Val::Percent(100.0),
@@ -168,6 +291,32 @@ fn sync_view_panel(debug_ui: Res<DebugUi>, mut panels: Query<&mut Node, With<Vie
     for mut node in &mut panels {
         if node.display != display {
             node.display = display;
+        }
+    }
+}
+
+fn sync_animation_editor(
+    debug_ui: Res<DebugUi>,
+    mut editors: Query<&mut Node, With<AnimationEditorPanel>>,
+    mut labels: Query<&mut Text, With<AnimationEditorToggleLabel>>,
+) {
+    let editing = debug_ui.player_animation_edit_enabled;
+    for mut node in &mut editors {
+        node.display = if editing {
+            Display::Flex
+        } else {
+            Display::None
+        };
+    }
+
+    for mut label in &mut labels {
+        let text = if editing {
+            "Editing Player Animation (click to close)"
+        } else {
+            "Edit Player Animation"
+        };
+        if label.0 != text {
+            label.0 = text.to_owned();
         }
     }
 }
@@ -252,6 +401,85 @@ fn zoom_camera_on_activate(
 
     for mut projection in &mut cameras {
         adjust_camera_zoom(&mut projection, zoom_amount);
+    }
+}
+
+fn toggle_animation_editor_on_activate(
+    activate: On<Activate>,
+    buttons: Query<(), With<AnimationEditorToggleButton>>,
+    mut debug_ui: ResMut<DebugUi>,
+    mut input_focus: ResMut<InputFocus>,
+) {
+    if buttons.get(activate.entity).is_ok() {
+        debug_ui.player_animation_edit_enabled = !debug_ui.player_animation_edit_enabled;
+        input_focus.clear();
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn save_animation_tuning_on_activate(
+    activate: On<Activate>,
+    buttons: Query<(), With<SaveAnimationTuningButton>>,
+    tuning: Res<TuningValues>,
+) {
+    if buttons.get(activate.entity).is_ok()
+        && let Err(error) = tuning.save_pending_file()
+    {
+        error!("Could not save player animation tuning values: {error}");
+    }
+}
+
+fn drag_animation_tuning_values(
+    debug_ui: Res<DebugUi>,
+    mouse: Res<ButtonInput<MouseButton>>,
+    mut mouse_motion: MessageReader<MouseMotion>,
+    windows: Query<&Window>,
+    time: Res<Time>,
+    fields: Query<(&Hovered, Has<Pressed>, &FloatTuningDragHandle)>,
+    mut input_focus: ResMut<InputFocus>,
+    mut drag: Local<AnimationDragState>,
+    mut tuning: ResMut<TuningValues>,
+) {
+    let motion_delta = mouse_motion
+        .read()
+        .fold(Vec2::ZERO, |delta, motion| delta + motion.delta);
+    let Some(window) = windows.iter().next() else {
+        drag.active = None;
+        return;
+    };
+
+    if !debug_ui.panel_open
+        || debug_ui.screen != DebugScreen::View
+        || !debug_ui.player_animation_edit_enabled
+    {
+        drag.active = None;
+        return;
+    }
+
+    if mouse.just_pressed(MouseButton::Left) {
+        drag.active = fields
+            .iter()
+            .find(|(hovered, pressed, _)| hovered.get() || *pressed)
+            .map(|(_, _, field)| field.0);
+        if drag.active.is_some() {
+            input_focus.clear();
+        }
+    }
+
+    if mouse.pressed(MouseButton::Left)
+        && !mouse.just_pressed(MouseButton::Left)
+        && let Some(id) = drag.active
+    {
+        let delta_x = motion_delta.x / window.scale_factor();
+        if delta_x != 0.0 {
+            let value =
+                tuning.get(id) + drag_value_delta(delta_x, time.delta_secs(), window.width());
+            tuning.set(id, value);
+        }
+    }
+
+    if mouse.just_released(MouseButton::Left) {
+        drag.active = None;
     }
 }
 

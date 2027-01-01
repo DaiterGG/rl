@@ -42,6 +42,10 @@ fn apply_pending_tuning() -> Result<(), String> {
             "player_speed" => "PLAYER_SPEED_DEFAULT",
             "player_health" => "PLAYER_HEALTH_DEFAULT",
             "camera_viewport_width" => "CAMERA_VIEWPORT_WIDTH_DEFAULT",
+            "player_animation_eccentricity" => "PLAYER_ANIMATION_ECCENTRICITY_DEFAULT",
+            "player_animation_scale" => "PLAYER_ANIMATION_SCALE_DEFAULT",
+            "player_animation_offset_x" => "PLAYER_ANIMATION_OFFSET_X_DEFAULT",
+            "player_animation_offset_y" => "PLAYER_ANIMATION_OFFSET_Y_DEFAULT",
             _ => return Err(format!("unknown tuning key: {key}")),
         };
         let number = value

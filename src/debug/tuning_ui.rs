@@ -16,7 +16,7 @@ use crate::{
     tuning::{TuningId, TuningValues},
 };
 
-use super::spawn_debug_screen_tabs;
+use super::{spawn_debug_screen_tabs, tuning_controls::drag_value_delta};
 
 const TUNING_ENTRIES: [(TuningId, &str, &str); 3] = [
     (TuningId::PlayerSpeed, "Player speed", "player_speed"),
@@ -71,9 +71,6 @@ struct DragState {
 }
 
 const CURSOR_WRAP_MARGIN: f32 = 2.0;
-const DRAG_VALUE_PER_PIXEL_PER_SECOND: f32 = 0.0001;
-const DRAG_VALUE_PER_SCREEN_PER_SECOND: f32 = 10_000.0;
-
 fn spawn_tuning_panel(mut commands: Commands, tuning: Res<TuningValues>) {
     commands
         .spawn((
@@ -344,16 +341,6 @@ fn drag_values(
     if mouse.just_released(MouseButton::Left) {
         finish_drag(&mut drag);
     }
-}
-
-fn drag_value_delta(delta_x: f32, elapsed_secs: f32, screen_width: f32) -> f32 {
-    let elapsed_secs = elapsed_secs.max(0.001);
-    let speed = delta_x.abs() / elapsed_secs;
-    let screen_width = screen_width.max(2.0);
-    let exponent = (DRAG_VALUE_PER_SCREEN_PER_SECOND / DRAG_VALUE_PER_PIXEL_PER_SECOND).ln()
-        / screen_width.ln();
-
-    delta_x.signum() * DRAG_VALUE_PER_PIXEL_PER_SECOND * speed.powf(exponent) * elapsed_secs
 }
 
 fn finish_drag(drag: &mut DragState) {

@@ -9,6 +9,7 @@ pub struct DebugUi {
     pub hitboxes_enabled: bool,
     pub player_wall_collision_enabled: bool,
     pub cursor_zoom_enabled: bool,
+    pub player_animation_edit_enabled: bool,
 }
 
 #[derive(Clone, Copy, Component, Debug, Default, PartialEq, Eq)]
@@ -29,6 +30,7 @@ impl Default for DebugUi {
             hitboxes_enabled: false,
             player_wall_collision_enabled: true,
             cursor_zoom_enabled: false,
+            player_animation_edit_enabled: false,
         }
     }
 }

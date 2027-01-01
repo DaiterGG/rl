@@ -6,6 +6,10 @@ use std::{fs, io, path::Path};
 pub const PLAYER_SPEED_DEFAULT: f32 = 10.0;
 pub const PLAYER_HEALTH_DEFAULT: f32 = 1.0;
 pub const CAMERA_VIEWPORT_WIDTH_DEFAULT: f32 = 30.0;
+pub const PLAYER_ANIMATION_ECCENTRICITY_DEFAULT: f32 = 0.0;
+pub const PLAYER_ANIMATION_SCALE_DEFAULT: f32 = 1.0;
+pub const PLAYER_ANIMATION_OFFSET_X_DEFAULT: f32 = 0.0;
+pub const PLAYER_ANIMATION_OFFSET_Y_DEFAULT: f32 = 0.0;
 pub const PENDING_TUNING_FILE: &str = "tuning-pending.json";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -13,6 +17,10 @@ pub enum TuningId {
     PlayerSpeed,
     PlayerHealth,
     CameraViewportWidth,
+    PlayerAnimationEccentricity,
+    PlayerAnimationScale,
+    PlayerAnimationOffsetX,
+    PlayerAnimationOffsetY,
 }
 
 #[derive(Resource)]
@@ -20,6 +28,10 @@ pub struct TuningValues {
     player_speed: f32,
     player_health: f32,
     camera_viewport_width: f32,
+    player_animation_eccentricity: f32,
+    player_animation_scale: f32,
+    player_animation_offset_x: f32,
+    player_animation_offset_y: f32,
 }
 
 impl Default for TuningValues {
@@ -28,6 +40,10 @@ impl Default for TuningValues {
             player_speed: PLAYER_SPEED_DEFAULT,
             player_health: PLAYER_HEALTH_DEFAULT,
             camera_viewport_width: CAMERA_VIEWPORT_WIDTH_DEFAULT,
+            player_animation_eccentricity: PLAYER_ANIMATION_ECCENTRICITY_DEFAULT,
+            player_animation_scale: PLAYER_ANIMATION_SCALE_DEFAULT,
+            player_animation_offset_x: PLAYER_ANIMATION_OFFSET_X_DEFAULT,
+            player_animation_offset_y: PLAYER_ANIMATION_OFFSET_Y_DEFAULT,
         }
     }
 }
@@ -38,6 +54,10 @@ impl TuningValues {
             TuningId::PlayerSpeed => self.player_speed,
             TuningId::PlayerHealth => self.player_health,
             TuningId::CameraViewportWidth => self.camera_viewport_width,
+            TuningId::PlayerAnimationEccentricity => self.player_animation_eccentricity,
+            TuningId::PlayerAnimationScale => self.player_animation_scale,
+            TuningId::PlayerAnimationOffsetX => self.player_animation_offset_x,
+            TuningId::PlayerAnimationOffsetY => self.player_animation_offset_y,
         }
     }
 
@@ -46,6 +66,12 @@ impl TuningValues {
             TuningId::PlayerSpeed => self.player_speed = value,
             TuningId::PlayerHealth => self.player_health = value,
             TuningId::CameraViewportWidth => self.camera_viewport_width = value,
+            TuningId::PlayerAnimationEccentricity => {
+                self.player_animation_eccentricity = value.clamp(0.0, 0.99)
+            }
+            TuningId::PlayerAnimationScale => self.player_animation_scale = value.clamp(0.1, 5.0),
+            TuningId::PlayerAnimationOffsetX => self.player_animation_offset_x = value,
+            TuningId::PlayerAnimationOffsetY => self.player_animation_offset_y = value,
         }
     }
 
@@ -61,6 +87,10 @@ impl TuningValues {
         if !self.player_speed.is_finite()
             || !self.player_health.is_finite()
             || !self.camera_viewport_width.is_finite()
+            || !self.player_animation_eccentricity.is_finite()
+            || !self.player_animation_scale.is_finite()
+            || !self.player_animation_offset_x.is_finite()
+            || !self.player_animation_offset_y.is_finite()
         {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -79,6 +109,30 @@ impl TuningValues {
             entries.push(format!(
                 "  \"camera_viewport_width\": {}",
                 self.camera_viewport_width
+            ));
+        }
+        if self.player_animation_eccentricity != defaults.player_animation_eccentricity {
+            entries.push(format!(
+                "  \"player_animation_eccentricity\": {}",
+                self.player_animation_eccentricity
+            ));
+        }
+        if self.player_animation_scale != defaults.player_animation_scale {
+            entries.push(format!(
+                "  \"player_animation_scale\": {}",
+                self.player_animation_scale
+            ));
+        }
+        if self.player_animation_offset_x != defaults.player_animation_offset_x {
+            entries.push(format!(
+                "  \"player_animation_offset_x\": {}",
+                self.player_animation_offset_x
+            ));
+        }
+        if self.player_animation_offset_y != defaults.player_animation_offset_y {
+            entries.push(format!(
+                "  \"player_animation_offset_y\": {}",
+                self.player_animation_offset_y
             ));
         }
 
@@ -105,6 +159,22 @@ mod tests {
             tuning.get(TuningId::CameraViewportWidth),
             CAMERA_VIEWPORT_WIDTH_DEFAULT
         );
+        assert_eq!(
+            tuning.get(TuningId::PlayerAnimationEccentricity),
+            PLAYER_ANIMATION_ECCENTRICITY_DEFAULT
+        );
+        assert_eq!(
+            tuning.get(TuningId::PlayerAnimationScale),
+            PLAYER_ANIMATION_SCALE_DEFAULT
+        );
+        assert_eq!(
+            tuning.get(TuningId::PlayerAnimationOffsetX),
+            PLAYER_ANIMATION_OFFSET_X_DEFAULT
+        );
+        assert_eq!(
+            tuning.get(TuningId::PlayerAnimationOffsetY),
+            PLAYER_ANIMATION_OFFSET_Y_DEFAULT
+        );
     }
 
     #[test]
@@ -118,6 +188,40 @@ mod tests {
             tuning.get(TuningId::CameraViewportWidth),
             CAMERA_VIEWPORT_WIDTH_DEFAULT
         );
+        assert_eq!(
+            tuning.get(TuningId::PlayerAnimationScale),
+            PLAYER_ANIMATION_SCALE_DEFAULT
+        );
+    }
+
+    #[test]
+    fn animation_tuning_values_are_bounded_where_required() {
+        let mut tuning = TuningValues::default();
+        tuning.set(TuningId::PlayerAnimationEccentricity, 2.0);
+        tuning.set(TuningId::PlayerAnimationScale, 0.0);
+
+        assert_eq!(tuning.get(TuningId::PlayerAnimationEccentricity), 0.99);
+        assert_eq!(tuning.get(TuningId::PlayerAnimationScale), 0.1);
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn saves_animation_values_to_the_pending_tuning_file() {
+        let path = std::env::temp_dir().join(format!(
+            "rl-animation-tuning-pending-{}.json",
+            std::process::id()
+        ));
+        let mut tuning = TuningValues::default();
+        tuning.set(TuningId::PlayerAnimationEccentricity, 0.6);
+        tuning.set(TuningId::PlayerAnimationScale, 2.0);
+        tuning.set(TuningId::PlayerAnimationOffsetX, 1.5);
+
+        tuning.write_pending_file(&path).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            "{\n  \"player_animation_eccentricity\": 0.6,\n  \"player_animation_scale\": 2,\n  \"player_animation_offset_x\": 1.5\n}\n"
+        );
+        std::fs::remove_file(path).unwrap();
     }
 
     #[cfg(not(target_arch = "wasm32"))]

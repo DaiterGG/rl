@@ -6,6 +6,7 @@ use bevy::{
 
 mod controls_ui;
 mod debug_ui;
+mod tuning_controls;
 mod tuning_ui;
 mod view_ui;
 
