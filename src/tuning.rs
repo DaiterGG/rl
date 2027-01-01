@@ -70,12 +70,10 @@ impl TuningValues {
             TuningId::PlayerAnimationEccentricity => {
                 self.player_animation_eccentricity = value.clamp(0.0, 0.99)
             }
-            TuningId::PlayerAnimationScale => self.player_animation_scale = value.clamp(0.1, 5.0),
+            TuningId::PlayerAnimationScale => self.player_animation_scale = value,
             TuningId::PlayerAnimationOffsetX => self.player_animation_offset_x = value,
             TuningId::PlayerAnimationOffsetY => self.player_animation_offset_y = value,
-            TuningId::PlayerAnimationFollowSpeed => {
-                self.player_animation_follow_speed = value.clamp(0.0, 100.0)
-            }
+            TuningId::PlayerAnimationFollowSpeed => self.player_animation_follow_speed = value,
         }
     }
 }
@@ -134,14 +132,14 @@ mod tests {
     }
 
     #[test]
-    fn animation_tuning_values_are_bounded_where_required() {
+    fn eccentricity_is_bounded_to_prevent_invalid_ellipse_values() {
         let mut tuning = TuningValues::default();
         tuning.set(TuningId::PlayerAnimationEccentricity, 2.0);
         tuning.set(TuningId::PlayerAnimationScale, 0.0);
         tuning.set(TuningId::PlayerAnimationFollowSpeed, -1.0);
 
         assert_eq!(tuning.get(TuningId::PlayerAnimationEccentricity), 0.99);
-        assert_eq!(tuning.get(TuningId::PlayerAnimationScale), 0.1);
-        assert_eq!(tuning.get(TuningId::PlayerAnimationFollowSpeed), 0.0);
+        assert_eq!(tuning.get(TuningId::PlayerAnimationScale), 0.0);
+        assert_eq!(tuning.get(TuningId::PlayerAnimationFollowSpeed), -1.0);
     }
 }
