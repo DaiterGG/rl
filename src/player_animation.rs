@@ -55,7 +55,7 @@ impl MovementIndicatorOrbit {
         ellipse_point(angle, self.semi_major, self.semi_minor)
     }
 
-    pub(crate) fn point_at_angle(self, angle: f32) -> Vec2 {
+    pub fn point_at_angle(self, angle: f32) -> Vec2 {
         self.offset + self.ellipse_point_at_angle(angle)
     }
 }
