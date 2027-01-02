@@ -1,4 +1,5 @@
 mod close_after_one_second;
+mod gun_front_layering;
 mod player_wall_collision;
 mod runner;
 mod screenshots;

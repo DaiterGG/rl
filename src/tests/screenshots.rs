@@ -5,7 +5,7 @@ use std::{
 
 use bevy::{
     prelude::*,
-    render::view::screenshot::{Screenshot, save_to_disk},
+    render::view::screenshot::{Screenshot, ScreenshotCaptured, save_to_disk},
 };
 
 pub(super) fn install(app: &mut App) -> Result<(), String> {
@@ -19,6 +19,7 @@ pub(super) fn install(app: &mut App) -> Result<(), String> {
 
     app.insert_resource(ScreenshotRunDirectory(run_dir))
         .init_resource::<ScreenshotSequence>()
+        .init_resource::<ScreenshotStatus>()
         .add_message::<IntegrationScreenshot>()
         .add_systems(Update, capture_requested_screenshots);
 
@@ -30,6 +31,11 @@ struct ScreenshotRunDirectory(PathBuf);
 
 #[derive(Resource, Default)]
 struct ScreenshotSequence(u64);
+
+#[derive(Resource, Default)]
+pub(super) struct ScreenshotStatus {
+    pub(super) captured: bool,
+}
 
 #[derive(Message, Default)]
 pub(super) struct IntegrationScreenshot;
@@ -54,8 +60,17 @@ fn capture_requested_screenshots(
     for _ in requests.read() {
         let path = run_dir.0.join(format!("screenshot-{:03}.png", sequence.0));
         sequence.0 += 1;
+        info!("Saving integration screenshot to '{}'.", path.display());
         commands
             .spawn(Screenshot::primary_window())
-            .observe(save_to_disk(path));
+            .observe(save_to_disk(path))
+            .observe(mark_screenshot_captured);
     }
+}
+
+fn mark_screenshot_captured(
+    _screenshot: On<ScreenshotCaptured>,
+    mut status: ResMut<ScreenshotStatus>,
+) {
+    status.captured = true;
 }
