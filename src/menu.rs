@@ -9,27 +9,39 @@ use crate::{
 };
 
 #[derive(Component)]
+pub struct StartButton;
+
+#[derive(Component)]
 pub struct ResumeButton;
 
 #[derive(Component)]
 pub struct MainMenuButton;
 
-pub fn spawn_menu(
-    mut commands: Commands,
-    current_state: Res<State<GameState>>,
-    pause_state: Option<Res<State<PauseCombatState>>>,
-) {
-    let is_main_menu = *current_state.get() == GameState::MainMenu;
-    let is_pause_menu = pause_state
-        .as_ref()
-        .is_some_and(|state| *state.get() == PauseCombatState::PauseCombat);
-    if !is_main_menu && !is_pause_menu {
-        return;
-    }
+pub fn spawn_main_menu(mut commands: Commands) {
+    let menu = spawn_menu_root(&mut commands, "main_menu");
+    commands
+        .entity(menu)
+        .insert(DespawnOnExit(GameState::MainMenu));
+    commands
+        .entity(menu)
+        .with_children(|menu| spawn_menu_button(menu, StartButton, "Start"));
+}
 
-    let menu = commands
+pub fn spawn_pause_menu(mut commands: Commands) {
+    let menu = spawn_menu_root(&mut commands, "pause_menu");
+    commands
+        .entity(menu)
+        .insert(DespawnOnExit(PauseCombatState::PauseCombat));
+    commands.entity(menu).with_children(|menu| {
+        spawn_menu_button(menu, ResumeButton, "Resume");
+        spawn_menu_button(menu, MainMenuButton, "Main Menu");
+    });
+}
+
+fn spawn_menu_root(commands: &mut Commands, name: &'static str) -> Entity {
+    commands
         .spawn((
-            Name::new("menu"),
+            Name::new(name),
             GlobalZIndex(200),
             Node {
                 width: Val::Percent(100.0),
@@ -41,25 +53,7 @@ pub fn spawn_menu(
                 ..default()
             },
         ))
-        .id();
-
-    if is_main_menu {
-        commands
-            .entity(menu)
-            .insert(DespawnOnExit(GameState::MainMenu));
-    } else {
-        commands
-            .entity(menu)
-            .insert(DespawnOnExit(PauseCombatState::PauseCombat));
-    }
-
-    commands.entity(menu).with_children(|menu| {
-        let label = if is_main_menu { "Start" } else { "Resume" };
-        spawn_menu_button(menu, ResumeButton, label);
-        if is_pause_menu {
-            spawn_menu_button(menu, MainMenuButton, "Main Menu");
-        }
-    });
+        .id()
 }
 
 fn spawn_menu_button<T: Component>(
@@ -89,19 +83,25 @@ fn spawn_menu_button<T: Component>(
 pub fn on_resume_button_activated(
     activate: On<Activate>,
     resume_buttons: Query<(), With<ResumeButton>>,
-    current_state: Res<State<GameState>>,
-    mut next_game_state: ResMut<NextState<GameState>>,
     mut next_pause_state: ResMut<NextState<PauseCombatState>>,
 ) {
     if resume_buttons.get(activate.entity).is_err() {
         return;
     }
 
-    if *current_state.get() == GameState::MainMenu {
-        next_game_state.set(GameState::GameCombat);
-    } else {
-        next_pause_state.set(PauseCombatState::LiveCombat);
+    next_pause_state.set(PauseCombatState::LiveCombat);
+}
+
+pub fn on_start_button_activated(
+    activate: On<Activate>,
+    start_buttons: Query<(), With<StartButton>>,
+    mut next_state: ResMut<NextState<GameState>>,
+) {
+    if start_buttons.get(activate.entity).is_err() {
+        return;
     }
+
+    next_state.set(GameState::GameCombat);
 }
 
 pub fn on_main_menu_button_activated(

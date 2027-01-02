@@ -56,13 +56,17 @@ fn main() {
         .add_sub_state::<game_state::CombatState>()
         .add_sub_state::<game_state::PauseCombatState>()
         .add_observer(menu::on_resume_button_activated)
+        .add_observer(menu::on_start_button_activated)
         .add_observer(menu::on_main_menu_button_activated)
         .add_observer(menu::toggle_pause_menu_on_input)
         .add_systems(Startup, camera::spawn_camera)
-        .add_systems(OnEnter(game_state::GameState::MainMenu), menu::spawn_menu)
+        .add_systems(
+            OnEnter(game_state::GameState::MainMenu),
+            menu::spawn_main_menu,
+        )
         .add_systems(
             OnEnter(game_state::PauseCombatState::PauseCombat),
-            menu::spawn_menu,
+            menu::spawn_pause_menu,
         )
         .add_systems(OnEnter(game_state::GameState::GameCombat), init_game_world)
         .add_systems(
