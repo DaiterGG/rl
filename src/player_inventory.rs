@@ -12,7 +12,7 @@ impl Default for PlayerInventory {
         Self {
             active_slots: [None; 2],
             back_slots: [None; 2],
-            selected_slot: 1,
+            selected_slot: 0,
         }
     }
 }
