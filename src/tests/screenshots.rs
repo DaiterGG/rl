@@ -38,6 +38,7 @@ pub(super) struct ScreenshotStatus {
     pub(super) captured: bool,
     pub(super) has_non_black_pixels: bool,
     pub(super) has_player_pixels: bool,
+    pub(super) has_gun_pixels_over_player: bool,
 }
 
 #[derive(Message)]
@@ -65,6 +66,7 @@ fn capture_requested_screenshots(
         status.captured = false;
         status.has_non_black_pixels = false;
         status.has_player_pixels = false;
+        status.has_gun_pixels_over_player = false;
         let path = run_dir.0.join(format!("screenshot-{:03}.png", sequence.0));
         sequence.0 += 1;
         info!("Saving integration screenshot to '{}'.", path.display());
@@ -84,10 +86,30 @@ fn mark_screenshot_captured(
         Ok(image) => {
             let pixels = image.to_rgb8();
             status.has_non_black_pixels = pixels.pixels().any(|pixel| pixel.0 != [0, 0, 0]);
-            status.has_player_pixels = pixels.pixels().any(|pixel| {
-                let [red, green, blue] = pixel.0;
-                green > 150 && red < 50 && blue < 50
-            });
+            let player_bounds = pixels
+                .enumerate_pixels()
+                .filter_map(|(x, y, pixel)| {
+                    let [red, green, blue] = pixel.0;
+                    (green > 150 && red < 50 && blue < 50).then_some((x, y))
+                })
+                .fold(None::<(u32, u32, u32, u32)>, |bounds, (x, y)| {
+                    Some(match bounds {
+                        Some((min_x, min_y, max_x, max_y)) => {
+                            (min_x.min(x), min_y.min(y), max_x.max(x), max_y.max(y))
+                        }
+                        None => (x, y, x, y),
+                    })
+                });
+            status.has_player_pixels = player_bounds.is_some();
+            status.has_gun_pixels_over_player =
+                player_bounds.is_some_and(|(min_x, min_y, max_x, max_y)| {
+                    (min_y..=max_y).any(|y| {
+                        (min_x..=max_x).any(|x| {
+                            let [red, green, blue] = pixels.get_pixel(x, y).0;
+                            red < 100 && green < 100 && blue < 100
+                        })
+                    })
+                });
         }
         Err(error) => error!("Failed to inspect the integration screenshot: {error}"),
     }

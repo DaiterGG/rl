@@ -221,13 +221,20 @@ fn inspect_gun_layering(
         return;
     }
 
+    assert!(
+        screenshot_status.has_gun_pixels_over_player,
+        "The gun does not appear over the player in the layering screenshot"
+    );
+
     let player_z = player_transform.translation().z;
     let hand_z = hand_transform.translation().z;
     let gun_z = gun_transform.translation().z;
     let gun_in_front = gun_z > player_z;
     info!(
-        "gun-front-layering: player_z={player_z:.3}, hand_z={hand_z:.3}, gun_z={gun_z:.3}, visibility={visibility:?}, screenshot_non_black={}, screenshot_player_pixels={}, gun_in_front={gun_in_front}",
-        screenshot_status.has_non_black_pixels, screenshot_status.has_player_pixels,
+        "gun-front-layering: player_z={player_z:.3}, hand_z={hand_z:.3}, gun_z={gun_z:.3}, visibility={visibility:?}, screenshot_non_black={}, screenshot_player_pixels={}, screenshot_gun_over_player={}, gun_in_front={gun_in_front}",
+        screenshot_status.has_non_black_pixels,
+        screenshot_status.has_player_pixels,
+        screenshot_status.has_gun_pixels_over_player,
     );
     assert!(
         screenshot_status.has_non_black_pixels,
