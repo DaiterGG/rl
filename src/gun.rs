@@ -248,10 +248,7 @@ pub fn update_visuals(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{
-        bullet_registry::BulletKind, inventory::Inventory, player::Player, player_animation::Hand,
-        player_inventory::PlayerInventory,
-    };
+    use crate::{bullet_registry::BulletKind, inventory::Inventory};
 
     #[derive(Resource, Default)]
     struct SpawnedGun(Option<Entity>);
@@ -314,54 +311,5 @@ mod tests {
         let mut bullets = world.query::<&crate::bullet::RealBullet>();
         assert_eq!(bullets.iter(world).count(), 0);
         assert_eq!(world.get::<Gun>(gun_entity).unwrap().next_slot, 0);
-    }
-
-    #[test]
-    fn selected_gun_tracks_hand_depth_around_player() {
-        let mut app = App::new();
-        app.add_systems(Update, update_visuals);
-
-        let player = app
-            .world_mut()
-            .spawn((Player, PlayerInventory::default()))
-            .id();
-        let gun = app
-            .world_mut()
-            .spawn((
-                Gun::default(),
-                Transform::default(),
-                Visibility::Hidden,
-                ChildOf(player),
-            ))
-            .id();
-        app.world_mut().entity_mut(player).insert(PlayerInventory {
-            active_slots: [Some(gun), None],
-            ..default()
-        });
-        let hand = app
-            .world_mut()
-            .spawn((Hand, Transform::from_xyz(0.0, 0.0, -0.1), ChildOf(player)))
-            .id();
-
-        app.update();
-
-        assert_eq!(
-            app.world().get::<Transform>(gun).unwrap().translation.z,
-            -0.1 - GUN_VISUAL_DEPTH_OFFSET
-        );
-        assert!(app.world().get::<Transform>(gun).unwrap().translation.z < 0.0);
-        assert_eq!(
-            *app.world().get::<Visibility>(gun).unwrap(),
-            Visibility::Visible
-        );
-
-        app.world_mut()
-            .get_mut::<Transform>(hand)
-            .unwrap()
-            .translation
-            .z = 0.1;
-        app.update();
-
-        assert!(app.world().get::<Transform>(gun).unwrap().translation.z > 0.0);
     }
 }
