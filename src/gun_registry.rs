@@ -3,24 +3,9 @@ use bevy::prelude::*;
 use crate::{
     bullet::InventoryBullet,
     bullet_registry::BulletKind,
-    gun::{Gun, GunKind},
+    gun::{Gun, GunKind, GunVisual},
     inventory::Inventory,
 };
-
-pub struct GunVisual {
-    pub image: &'static str,
-    pub custom_size: Vec2,
-}
-
-pub fn visual(kind: GunKind) -> Option<GunVisual> {
-    match kind {
-        GunKind::Pistol => Some(GunVisual {
-            image: "sprites/guns/pistol.png",
-            custom_size: Vec2::new(1.0, 0.55),
-        }),
-        GunKind::Revolver | GunKind::Smg => None,
-    }
-}
 
 pub fn assemble(kind: GunKind) -> (Gun, Inventory) {
     match kind {
@@ -36,6 +21,10 @@ pub fn assemble(kind: GunKind) -> (Gun, Inventory) {
             Gun {
                 kind,
                 bullet: InventoryBullet::from_kind(BulletKind::Bullet44),
+                visual: Some(GunVisual {
+                    image: "sprites/guns/pistol.png",
+                    custom_size: Vec2::new(1.0, 0.55),
+                }),
                 ..Gun::default()
             },
             Inventory::with_capacity(12),
@@ -57,7 +46,8 @@ mod tests {
 
     #[test]
     fn returns_visual_config_for_pistol() {
-        let visual = visual(GunKind::Pistol).expect("Pistol should have a visual");
+        let (gun, _) = assemble(GunKind::Pistol);
+        let visual = gun.visual.expect("Pistol should have a visual");
 
         assert_eq!(visual.image, "sprites/guns/pistol.png");
         assert_eq!(visual.custom_size, Vec2::new(1.0, 0.55));
