@@ -35,5 +35,6 @@ pub fn init(commands: &mut Commands, position: Vec2, health: f32) {
     commands.entity(player).insert(PlayerInventory {
         active_slots: [Some(pistol), None],
         back_slots: [None; 2],
+        selected_slot: 1,
     });
 }
