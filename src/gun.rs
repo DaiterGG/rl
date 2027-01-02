@@ -22,10 +22,17 @@ pub enum GunKind {
     Smg,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GunVisual {
+    pub image: &'static str,
+    pub custom_size: Vec2,
+}
+
 #[derive(Component)]
 pub struct Gun {
     pub kind: GunKind,
     pub bullet: InventoryBullet,
+    pub visual: Option<GunVisual>,
     pub next_slot: usize,
     pub shot_timer: f32,
     pub reload_timer: f32,
@@ -37,6 +44,7 @@ impl Default for Gun {
         Self {
             kind: GunKind::Pistol,
             bullet: InventoryBullet::from_kind(BulletKind::Bullet44),
+            visual: None,
             next_slot: 0,
             shot_timer: 0.0,
             reload_timer: 0.0,
@@ -196,7 +204,7 @@ pub fn spawn_visuals(
     guns: Query<(Entity, &Gun), Added<Gun>>,
 ) {
     for (entity, gun) in &guns {
-        if let Some(visual) = gun_registry::visual(gun.kind) {
+        if let Some(visual) = gun.visual {
             commands.entity(entity).insert(Sprite {
                 image: asset_server.load(visual.image),
                 custom_size: Some(visual.custom_size),
