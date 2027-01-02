@@ -32,16 +32,8 @@ pub fn follow_player(
         "Expected at most one Player component, found multiple"
     );
 
-    let mut cameras = cameras.iter_mut();
-    let Some(mut camera_transform) = cameras.next() else {
-        return;
-    };
-
-    assert!(
-        cameras.next().is_none(),
-        "Expected at most one Camera2d component, found multiple"
-    );
-
-    camera_transform.translation.x = player_position.translation.x;
-    camera_transform.translation.y = player_position.translation.y;
+    for mut camera_transform in cameras.iter_mut() {
+        camera_transform.translation.x = player_position.translation.x;
+        camera_transform.translation.y = player_position.translation.y;
+    }
 }

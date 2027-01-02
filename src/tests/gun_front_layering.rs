@@ -46,10 +46,11 @@ struct GunFrontLayeringTest {
 struct LayeringScreenshotImage(Option<Handle<Image>>);
 
 fn setup_render_target(
+    mut commands: Commands,
     mut screenshot_image: ResMut<LayeringScreenshotImage>,
     mut images: ResMut<Assets<Image>>,
     windows: Query<&Window, With<bevy::window::PrimaryWindow>>,
-    mut camera_targets: Query<&mut RenderTarget, With<Camera2d>>,
+    cameras: Query<(&Projection, &Transform), With<Camera2d>>,
 ) {
     if screenshot_image.0.is_some() {
         return;
@@ -69,15 +70,21 @@ fn setup_render_target(
         TextureFormat::Rgba8UnormSrgb,
         None,
     ));
-    let mut camera_targets = camera_targets.iter_mut();
-    let Some(mut camera_target) = camera_targets.next() else {
+    let mut cameras = cameras.iter();
+    let Some((projection, transform)) = cameras.next() else {
         panic!("Expected the main camera before configuring the layering screenshot");
     };
     assert!(
-        camera_targets.next().is_none(),
+        cameras.next().is_none(),
         "Expected exactly one camera for the layering screenshot"
     );
-    *camera_target = RenderTarget::Image(image.clone().into());
+    commands.spawn((
+        Name::new("Layering Screenshot Camera"),
+        Camera2d,
+        projection.clone(),
+        transform.clone(),
+        RenderTarget::Image(image.clone().into()),
+    ));
     screenshot_image.0 = Some(image);
 }
 
