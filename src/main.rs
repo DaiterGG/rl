@@ -28,6 +28,11 @@ mod velocity;
 #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
 mod tests;
 
+#[cfg(target_arch = "wasm32")]
+const ASSET_ROOT: &str = "res";
+#[cfg(not(target_arch = "wasm32"))]
+const ASSET_ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/res");
+
 fn main() {
     #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]
     let int_test_name = match tests::requested_test() {
@@ -46,7 +51,7 @@ fn main() {
         .add_plugins(
             DefaultPlugins
                 .set(AssetPlugin {
-                    file_path: "res".into(),
+                    file_path: ASSET_ROOT.into(),
                     ..default()
                 })
                 .set(WindowPlugin {
