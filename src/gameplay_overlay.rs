@@ -1,6 +1,9 @@
 use bevy::prelude::*;
 
-use crate::game_state::GameState;
+use crate::{
+    game_state::GameState,
+    input_events::{InputAction, InputPhase, InputTransition},
+};
 
 #[derive(Resource, Default)]
 struct GameplayOverlayState {
@@ -16,10 +19,7 @@ impl Plugin for GameplayOverlayPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<GameplayOverlayState>()
             .add_systems(OnEnter(GameState::GameCombat), spawn_gameplay_overlay)
-            .add_systems(
-                Update,
-                toggle_expansion.run_if(in_state(GameState::GameCombat)),
-            );
+            .add_observer(toggle_expansion);
     }
 }
 
@@ -67,11 +67,15 @@ fn spawn_gameplay_overlay(mut commands: Commands, mut overlay_state: ResMut<Game
 }
 
 fn toggle_expansion(
-    keyboard: Res<ButtonInput<KeyCode>>,
+    transition: On<InputTransition>,
+    current_state: Res<State<GameState>>,
     mut overlay_state: ResMut<GameplayOverlayState>,
     mut expanded_boxes: Query<&mut Node, With<ExpandedOverlayBox>>,
 ) {
-    if !keyboard.just_pressed(KeyCode::Tab) {
+    if transition.action != InputAction::ToggleGameplayOverlay
+        || transition.phase != InputPhase::Pressed
+        || *current_state.get() != GameState::GameCombat
+    {
         return;
     }
 
@@ -91,6 +95,7 @@ mod tests {
     use bevy::state::app::StatesPlugin;
 
     use super::*;
+    use crate::input_events::InputBinding;
 
     fn visible_box_count(app: &mut App) -> usize {
         let mut boxes = app.world_mut().query::<&Node>();
@@ -105,21 +110,24 @@ mod tests {
         let mut app = App::new();
         app.add_plugins(StatesPlugin)
             .init_state::<GameState>()
-            .init_resource::<ButtonInput<KeyCode>>()
             .add_plugins(GameplayOverlayPlugin);
         app.update();
 
         assert_eq!(visible_box_count(&mut app), 2);
 
-        app.world_mut()
-            .resource_mut::<ButtonInput<KeyCode>>()
-            .press(KeyCode::Tab);
+        app.world_mut().trigger(InputTransition {
+            binding: InputBinding::Key(KeyCode::Tab),
+            action: InputAction::ToggleGameplayOverlay,
+            phase: InputPhase::Pressed,
+        });
         app.update();
         assert_eq!(visible_box_count(&mut app), 4);
 
-        let mut keyboard = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
-        keyboard.reset_all();
-        keyboard.press(KeyCode::Tab);
+        app.world_mut().trigger(InputTransition {
+            binding: InputBinding::Key(KeyCode::Tab),
+            action: InputAction::ToggleGameplayOverlay,
+            phase: InputPhase::Pressed,
+        });
         app.update();
         assert_eq!(visible_box_count(&mut app), 2);
 
@@ -127,6 +135,13 @@ mod tests {
             .resource_mut::<NextState<GameState>>()
             .set(GameState::MainMenu);
         app.update();
+        assert_eq!(visible_box_count(&mut app), 0);
+
+        app.world_mut().trigger(InputTransition {
+            binding: InputBinding::Key(KeyCode::Tab),
+            action: InputAction::ToggleGameplayOverlay,
+            phase: InputPhase::Pressed,
+        });
         assert_eq!(visible_box_count(&mut app), 0);
     }
 }

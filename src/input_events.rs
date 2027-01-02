@@ -9,6 +9,7 @@ pub enum InputAction {
     ToggleDebugUi,
     ToggleTimeStop,
     OpenPauseMenu,
+    ToggleGameplayOverlay,
     MoveUp,
     MoveDown,
     MoveLeft,
@@ -17,10 +18,11 @@ pub enum InputAction {
 }
 
 impl InputAction {
-    const ALL: [Self; 8] = [
+    const ALL: [Self; 9] = [
         Self::ToggleDebugUi,
         Self::ToggleTimeStop,
         Self::OpenPauseMenu,
+        Self::ToggleGameplayOverlay,
         Self::MoveUp,
         Self::MoveDown,
         Self::MoveLeft,
@@ -31,7 +33,10 @@ impl InputAction {
     fn is_ui_only(self) -> bool {
         matches!(
             self,
-            Self::ToggleDebugUi | Self::ToggleTimeStop | Self::OpenPauseMenu
+            Self::ToggleDebugUi
+                | Self::ToggleTimeStop
+                | Self::OpenPauseMenu
+                | Self::ToggleGameplayOverlay
         )
     }
 }
@@ -87,6 +92,10 @@ impl Default for InputBindings {
         let bindings = HashMap::from([
             (InputBinding::Key(KeyCode::F2), InputAction::ToggleDebugUi),
             (InputBinding::Key(KeyCode::F3), InputAction::ToggleTimeStop),
+            (
+                InputBinding::Key(KeyCode::Tab),
+                InputAction::ToggleGameplayOverlay,
+            ),
             (
                 InputBinding::Key(KeyCode::Escape),
                 InputAction::OpenPauseMenu,
@@ -438,6 +447,17 @@ mod tests {
             Some(&InputAction::OpenPauseMenu)
         );
         assert!(InputAction::OpenPauseMenu.is_ui_only());
+    }
+
+    #[test]
+    fn tab_is_bound_to_the_gameplay_overlay_action() {
+        let bindings = InputBindings::default();
+
+        assert_eq!(
+            bindings.bindings.get(&InputBinding::Key(KeyCode::Tab)),
+            Some(&InputAction::ToggleGameplayOverlay)
+        );
+        assert!(InputAction::ToggleGameplayOverlay.is_ui_only());
     }
 
     #[test]
