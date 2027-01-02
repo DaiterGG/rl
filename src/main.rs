@@ -113,7 +113,7 @@ fn main() {
             (
                 camera::follow_player,
                 debug::draw_hitboxes,
-                player_animation::update_movement_indicator_direction,
+                player_animation::update_hand_direction,
                 gun::update_visuals,
                 debug::draw_movement_indicator,
             )

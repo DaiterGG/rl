@@ -85,7 +85,7 @@ pub fn spawn_movement_indicator_visuals(
     }
 }
 
-pub fn update_movement_indicator_direction(
+pub fn update_hand_direction(
     time: Res<Time<Virtual>>,
     mouse_world_position: Res<MouseWorldPosition>,
     tuning: Res<TuningValues>,
