@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 bevy = { version = "0.20.1", default-features = false, features = ["2d", "ui", "webgl2", "debug"] }
+bevy-inspector-egui = { version = "0.38", default-features = false, features = ["2d"] }
 rand = "0.10.4"
 
 [build-dependencies]

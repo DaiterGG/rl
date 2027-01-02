@@ -43,7 +43,6 @@ fn main() {
         .insert_resource(ClearColor(Color::BLACK))
         .init_resource::<debug::DebugUi>()
         .init_resource::<tuning::TuningValues>()
-        .add_plugins(debug::DebugUiPlugin)
         .add_plugins(
             DefaultPlugins
                 .set(AssetPlugin {
@@ -60,6 +59,7 @@ fn main() {
                     ..default()
                 }),
         )
+        .add_plugins((debug::DebugUiPlugin, debug::WorldInspectorUiPlugin))
         .add_plugins(input_events::InputEventsPlugin)
         .init_state::<game_state::GameState>()
         .add_sub_state::<game_state::CombatState>()
