@@ -9,7 +9,7 @@ use crate::{
     inventory::{Inventory, Item},
     modifier::{Modifier, ModifierState},
     player::Player,
-    player_animation::MovementIndicatorVisual,
+    player_animation::Hand,
     player_inventory::PlayerInventory,
 };
 
@@ -207,7 +207,7 @@ pub fn spawn_visuals(
 pub fn update_visuals(
     inventories: Query<(&PlayerInventory, &Children), With<Player>>,
     mut guns: Query<(Entity, &mut Transform, &mut Visibility), With<Gun>>,
-    indicators: Query<&Transform, (With<MovementIndicatorVisual>, Without<Gun>)>,
+    indicators: Query<&Transform, (With<Hand>, Without<Gun>)>,
 ) {
     for (inventory, children) in &inventories {
         let selected_gun = inventory

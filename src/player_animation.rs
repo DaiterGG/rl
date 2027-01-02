@@ -19,7 +19,7 @@ pub struct MovementIndicator {
 }
 
 #[derive(Component)]
-pub struct MovementIndicatorVisual;
+pub struct Hand;
 
 impl Default for MovementIndicator {
     fn default() -> Self {
@@ -78,7 +78,7 @@ pub fn spawn_movement_indicator_visuals(
             DespawnOnExit(GameState::GameCombat),
             Mesh2d(mesh.clone()),
             MeshMaterial2d(material.clone()),
-            MovementIndicatorVisual,
+            Hand,
             Transform::default(),
             ChildOf(player),
         ));
@@ -90,7 +90,7 @@ pub fn update_movement_indicator_direction(
     mouse_world_position: Res<MouseWorldPosition>,
     tuning: Res<TuningValues>,
     mut players: Query<(&Transform, &mut MovementIndicator, &Children), With<Player>>,
-    mut visuals: Query<&mut Transform, (With<MovementIndicatorVisual>, Without<Player>)>,
+    mut visuals: Query<&mut Transform, (With<Hand>, Without<Player>)>,
 ) {
     let orbit = MovementIndicatorOrbit::from_tuning(&tuning);
     let follow_factor =
