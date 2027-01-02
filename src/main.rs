@@ -53,17 +53,23 @@ fn main() {
         }))
         .add_plugins(input_events::InputEventsPlugin)
         .init_state::<game_state::GameState>()
+        .add_sub_state::<game_state::CombatState>()
+        .add_sub_state::<game_state::PauseCombatState>()
         .add_observer(menu::on_resume_button_activated)
         .add_observer(menu::on_main_menu_button_activated)
         .add_observer(menu::toggle_pause_menu_on_input)
-        .add_systems(Startup, (camera::spawn_camera, init_game_world))
+        .add_systems(Startup, camera::spawn_camera)
         .add_systems(OnEnter(game_state::GameState::MainMenu), menu::spawn_menu)
-        .add_systems(OnExit(game_state::GameState::MainMenu), menu::despawn_menu)
-        .add_systems(OnEnter(game_state::GameState::PauseMenu), menu::spawn_menu)
-        .add_systems(OnExit(game_state::GameState::PauseMenu), menu::despawn_menu)
+        .add_systems(
+            OnEnter(game_state::PauseCombatState::PauseCombat),
+            menu::spawn_menu,
+        )
+        .add_systems(OnEnter(game_state::GameState::GameCombat), init_game_world)
         .add_systems(
             FixedUpdate,
-            map::update.run_if(in_state(game_state::GameState::GameCombat)),
+            map::update
+                .run_if(in_state(game_state::CombatState::Combat))
+                .run_if(in_state(game_state::PauseCombatState::LiveCombat)),
         )
         .add_systems(
             FixedUpdate,
@@ -76,9 +82,15 @@ fn main() {
                 collision::bullet_hits,
             )
                 .chain()
-                .run_if(in_state(game_state::GameState::GameCombat)),
+                .run_if(in_state(game_state::CombatState::Combat))
+                .run_if(in_state(game_state::PauseCombatState::LiveCombat)),
         )
-        .add_systems(Update, player_animation::spawn_movement_indicator_visuals)
+        .add_systems(
+            Update,
+            player_animation::spawn_movement_indicator_visuals
+                .run_if(in_state(game_state::CombatState::Combat))
+                .run_if(in_state(game_state::PauseCombatState::LiveCombat)),
+        )
         .add_systems(
             Update,
             (
@@ -88,7 +100,8 @@ fn main() {
                 debug::draw_movement_indicator,
             )
                 .chain()
-                .run_if(in_state(game_state::GameState::GameCombat)),
+                .run_if(in_state(game_state::CombatState::Combat))
+                .run_if(in_state(game_state::PauseCombatState::LiveCombat)),
         );
 
     #[cfg(all(debug_assertions, not(target_arch = "wasm32")))]

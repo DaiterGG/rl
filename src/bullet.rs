@@ -3,6 +3,7 @@ use bevy::prelude::*;
 use crate::{
     bullet_registry::{self, BulletKind},
     collision::CollisionType,
+    game_state::GameState,
     hitbox::{CollisionShape, Hitbox},
     modifier::ModifierState,
     velocity::Velocity,
@@ -43,6 +44,7 @@ pub fn spawn(
     let stats = inventory_bullet.stats;
     commands
         .spawn((
+            DespawnOnExit(GameState::GameCombat),
             RealBullet { inventory_bullet },
             Sprite::from_color(Color::srgb(1.0, 0.75, 0.1), stats.hitbox_size),
             Hitbox {

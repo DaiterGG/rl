@@ -1,6 +1,7 @@
 use bevy::prelude::*;
 
 use crate::{
+    game_state::GameState,
     input_events::MouseWorldPosition,
     player::Player,
     tuning::{TuningId, TuningValues},
@@ -74,6 +75,7 @@ pub fn spawn_movement_indicator_visuals(
 
     for player in players {
         commands.spawn((
+            DespawnOnExit(GameState::GameCombat),
             Mesh2d(mesh.clone()),
             MeshMaterial2d(material.clone()),
             MovementIndicatorVisual,

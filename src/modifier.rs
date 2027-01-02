@@ -1,5 +1,7 @@
 use bevy::prelude::*;
 
+use crate::game_state::GameState;
+
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 pub struct Modifier {
     pub kind: ModifierKind,
@@ -42,5 +44,10 @@ impl std::iter::Sum for ModifierState {
 }
 
 pub fn spawn(commands: &mut Commands, kind: ModifierKind, state: ModifierState) -> Entity {
-    commands.spawn(Modifier { kind, state }).id()
+    commands
+        .spawn((
+            Modifier { kind, state },
+            DespawnOnExit(GameState::GameCombat),
+        ))
+        .id()
 }

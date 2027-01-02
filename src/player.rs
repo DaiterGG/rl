@@ -2,6 +2,7 @@ use bevy::prelude::*;
 
 use crate::{
     collision::CollisionType,
+    game_state::GameState,
     gun::{self, GunKind},
     health::Hp,
     hitbox::{CollisionShape, Hitbox},
@@ -15,6 +16,7 @@ pub struct Player;
 pub fn init(commands: &mut Commands, position: Vec2, health: f32) {
     let player = commands
         .spawn((
+            DespawnOnExit(GameState::GameCombat),
             Player,
             crate::player_animation::MovementIndicator::default(),
             Hp(health),

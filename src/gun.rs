@@ -3,6 +3,7 @@ use bevy::prelude::*;
 use crate::{
     bullet::{self, InventoryBullet},
     bullet_registry::BulletKind,
+    game_state::GameState,
     gun_registry,
     input_events::{InputAction, InputState, MouseWorldPosition},
     inventory::{Inventory, Item},
@@ -158,6 +159,7 @@ pub fn spawn(commands: &mut Commands, parent: Entity, kind: GunKind, position: V
     let bullet_kind = gun.bullet.kind;
     let gun_entity = commands
         .spawn((
+            DespawnOnExit(GameState::GameCombat),
             gun,
             Transform::from_translation(position.extend(0.0)),
             ChildOf(parent),
@@ -167,6 +169,7 @@ pub fn spawn(commands: &mut Commands, parent: Entity, kind: GunKind, position: V
     for slot in 0..inventory.len() {
         let bullet_entity = commands
             .spawn((
+                DespawnOnExit(GameState::GameCombat),
                 Item,
                 InventoryBullet::from_kind(bullet_kind),
                 ChildOf(gun_entity),

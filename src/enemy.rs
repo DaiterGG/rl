@@ -2,6 +2,7 @@ use bevy::prelude::*;
 
 use crate::{
     collision::CollisionType,
+    game_state::GameState,
     health::Hp,
     hitbox::{CollisionShape, Hitbox},
     map::Spawner,
@@ -28,6 +29,7 @@ impl Enemy {
 pub fn spawn(commands: &mut Commands, kind: EnemyKind, position: Vec2) -> Entity {
     let entity = commands
         .spawn((
+            DespawnOnExit(GameState::GameCombat),
             Enemy { kind },
             Hp(1.0),
             Hitbox {

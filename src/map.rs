@@ -5,6 +5,7 @@ use bevy::prelude::*;
 use crate::{
     collision::CollisionType,
     enemy::EnemyKind,
+    game_state::GameState,
     hitbox::{CollisionShape, Hitbox},
 };
 
@@ -152,6 +153,7 @@ fn spawn_wall(commands: &mut Commands, map: &mut Map, position: IVec2) {
 
     let entity = commands
         .spawn((
+            DespawnOnExit(GameState::GameCombat),
             Wall,
             Sprite::from_color(Color::srgb(0.0, 0.0, 1.0), Vec2::ONE),
             Transform::from_xyz(position.x as f32, position.y as f32, 0.0),
@@ -176,6 +178,7 @@ fn spawn_outside_background(commands: &mut Commands) {
         -2.0,
     );
     commands.spawn((
+        DespawnOnExit(GameState::GameCombat),
         Sprite::from_color(Color::srgb(0.0, 0.0, 1.0), size),
         transform,
     ));
@@ -217,6 +220,7 @@ fn spawn_floor_tile(
 
     let entity = commands
         .spawn((
+            DespawnOnExit(GameState::GameCombat),
             FloorTile,
             Sprite::from_color(color, Vec2::ONE),
             Transform::from_xyz(position.x as f32, position.y as f32, -1.0),
@@ -236,10 +240,10 @@ impl Default for Spawner {
 }
 
 pub fn init(commands: &mut Commands, player_health: f32) {
-    commands.spawn(Spawner::default());
+    commands.spawn((Spawner::default(), DespawnOnExit(GameState::GameCombat)));
     let mut map = Map::new();
     sync_walls(commands, &mut map);
-    commands.spawn(map);
+    commands.spawn((map, DespawnOnExit(GameState::GameCombat)));
     spawn_outside_background(commands);
     crate::player::init(commands, Vec2::new(0.0, 0.0), player_health);
 }
