@@ -24,8 +24,8 @@ pub struct Hand;
 impl Default for MovementIndicator {
     fn default() -> Self {
         Self {
-            last_direction: Vec2::X,
-            angle: 0.0,
+            last_direction: Vec2::Y,
+            angle: std::f32::consts::FRAC_PI_2,
         }
     }
 }
@@ -115,7 +115,7 @@ pub fn update_hand_direction(
         indicator.angle = lerp_angle(indicator.angle, target_angle, follow_factor);
         let ellipse_point = ellipse_point(indicator.angle, orbit.semi_major, orbit.semi_minor);
         let marker_offset = orbit.offset + ellipse_point;
-        let depth = marker_depth(marker_offset);
+        let depth = marker_depth(ellipse_point);
         for child in children.iter() {
             if let Ok(mut transform) = visuals.get_mut(child) {
                 transform.translation = marker_offset.extend(depth);
@@ -144,8 +144,8 @@ fn ellipse_point(angle: f32, semi_major: f32, semi_minor: f32) -> Vec2 {
     Vec2::new(semi_major * angle.cos(), semi_minor * angle.sin())
 }
 
-fn marker_depth(hand_offset: Vec2) -> f32 {
-    if hand_offset.y > 0.0 {
+fn marker_depth(ellipse_point: Vec2) -> f32 {
+    if ellipse_point.y > 0.0 {
         -INDICATOR_DEPTH
     } else {
         INDICATOR_DEPTH
@@ -190,28 +190,15 @@ mod tests {
     }
 
     #[test]
-    fn indicator_depth_tracks_hand_position_relative_to_player() {
-        let upward_offset = Vec2::new(0.0, 2.0);
-        let hand_below_ellipse_center = ellipse_point(-std::f32::consts::FRAC_PI_2, 1.0, 1.0);
-        let hand_above_player = upward_offset + hand_below_ellipse_center;
-        assert!(hand_below_ellipse_center.y < 0.0);
-        assert!(hand_above_player.y > 0.0);
-        assert!(marker_depth(hand_above_player) < 0.0);
+    fn indicator_depth_is_based_on_ellipse_center_not_player_center() {
+        let offset = Vec2::new(0.0, 2.0);
+        let below_ellipse_center = ellipse_point(-std::f32::consts::FRAC_PI_2, 1.0, 1.0);
+        assert!(offset.y + below_ellipse_center.y > 0.0);
+        assert!(marker_depth(below_ellipse_center) > 0.0);
 
-        let downward_offset = Vec2::new(0.0, -2.0);
-        let hand_above_ellipse_center = ellipse_point(std::f32::consts::FRAC_PI_2, 1.0, 1.0);
-        let hand_below_player = downward_offset + hand_above_ellipse_center;
-        assert!(hand_above_ellipse_center.y > 0.0);
-        assert!(hand_below_player.y < 0.0);
-        assert!(marker_depth(hand_below_player) > 0.0);
-    }
-
-    #[test]
-    fn default_hand_depth_starts_in_front_of_the_player() {
-        let indicator = MovementIndicator::default();
-        let point = ellipse_point(indicator.angle, 1.0, 1.0);
-
-        assert_eq!(indicator.last_direction, Vec2::X);
-        assert!(marker_depth(point) > 0.0);
+        let offset = Vec2::new(0.0, -2.0);
+        let above_ellipse_center = ellipse_point(std::f32::consts::FRAC_PI_2, 1.0, 1.0);
+        assert!(offset.y + above_ellipse_center.y < 0.0);
+        assert!(marker_depth(above_ellipse_center) < 0.0);
     }
 }

@@ -22,17 +22,10 @@ pub enum GunKind {
     Smg,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct GunVisual {
-    pub image: &'static str,
-    pub custom_size: Vec2,
-}
-
 #[derive(Component)]
 pub struct Gun {
     pub kind: GunKind,
     pub bullet: InventoryBullet,
-    pub visual: Option<GunVisual>,
     pub next_slot: usize,
     pub shot_timer: f32,
     pub reload_timer: f32,
@@ -44,7 +37,6 @@ impl Default for Gun {
         Self {
             kind: GunKind::Pistol,
             bullet: InventoryBullet::from_kind(BulletKind::Bullet44),
-            visual: None,
             next_slot: 0,
             shot_timer: 0.0,
             reload_timer: 0.0,
@@ -170,7 +162,6 @@ pub fn spawn(commands: &mut Commands, parent: Entity, kind: GunKind, position: V
     let bullet_kind = gun.bullet.kind;
     let gun_entity = commands
         .spawn((
-            Name::new(format!("Gun: {kind:?}")),
             DespawnOnExit(GameState::GameCombat),
             gun,
             Visibility::Hidden,
@@ -182,7 +173,6 @@ pub fn spawn(commands: &mut Commands, parent: Entity, kind: GunKind, position: V
     for slot in 0..inventory.len() {
         let bullet_entity = commands
             .spawn((
-                Name::new(format!("Gun Inventory Bullet {slot}")),
                 DespawnOnExit(GameState::GameCombat),
                 Item,
                 InventoryBullet::from_kind(bullet_kind),
@@ -204,10 +194,10 @@ pub fn spawn_visuals(
     guns: Query<(Entity, &Gun), Added<Gun>>,
 ) {
     for (entity, gun) in &guns {
-        if let Some(visual) = gun.visual {
+        if gun.kind == GunKind::Pistol {
             commands.entity(entity).insert(Sprite {
-                image: asset_server.load(visual.image),
-                custom_size: Some(visual.custom_size),
+                image: asset_server.load("sprites/guns/pistol.png"),
+                custom_size: Some(Vec2::new(1.0, 0.55)),
                 ..default()
             });
         }
