@@ -44,15 +44,22 @@ fn main() {
         .init_resource::<debug::DebugUi>()
         .init_resource::<tuning::TuningValues>()
         .add_plugins(debug::DebugUiPlugin)
-        .add_plugins(DefaultPlugins.set(WindowPlugin {
-            primary_window: Some(Window {
-                title: "rougelike".into(),
-                canvas: Some("#bevy".into()),
-                fit_canvas_to_parent: true,
-                ..default()
-            }),
-            ..default()
-        }))
+        .add_plugins(
+            DefaultPlugins
+                .set(AssetPlugin {
+                    file_path: "res".into(),
+                    ..default()
+                })
+                .set(WindowPlugin {
+                    primary_window: Some(Window {
+                        title: "rougelike".into(),
+                        canvas: Some("#bevy".into()),
+                        fit_canvas_to_parent: true,
+                        ..default()
+                    }),
+                    ..default()
+                }),
+        )
         .add_plugins(input_events::InputEventsPlugin)
         .init_state::<game_state::GameState>()
         .add_sub_state::<game_state::CombatState>()
@@ -93,7 +100,11 @@ fn main() {
         )
         .add_systems(
             Update,
-            player_animation::spawn_movement_indicator_visuals
+            (
+                gun::spawn_visuals,
+                player_animation::spawn_movement_indicator_visuals,
+            )
+                .chain()
                 .run_if(in_state(game_state::CombatState::Combat))
                 .run_if(in_state(game_state::PauseCombatState::LiveCombat)),
         )
@@ -103,6 +114,7 @@ fn main() {
                 camera::follow_player,
                 debug::draw_hitboxes,
                 player_animation::update_movement_indicator_direction,
+                gun::update_visuals,
                 debug::draw_movement_indicator,
             )
                 .chain()

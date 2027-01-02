@@ -9,8 +9,11 @@ use crate::{
     inventory::{Inventory, Item},
     modifier::{Modifier, ModifierState},
     player::Player,
+    player_animation::MovementIndicatorVisual,
     player_inventory::PlayerInventory,
 };
+
+const GUN_VISUAL_DEPTH_OFFSET: f32 = 0.01;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GunKind {
@@ -161,6 +164,7 @@ pub fn spawn(commands: &mut Commands, parent: Entity, kind: GunKind, position: V
         .spawn((
             DespawnOnExit(GameState::GameCombat),
             gun,
+            Visibility::Hidden,
             Transform::from_translation(position.extend(0.0)),
             ChildOf(parent),
         ))
@@ -182,6 +186,53 @@ pub fn spawn(commands: &mut Commands, parent: Entity, kind: GunKind, position: V
 
     commands.entity(gun_entity).insert(inventory);
     gun_entity
+}
+
+pub fn spawn_visuals(
+    mut commands: Commands,
+    asset_server: Res<AssetServer>,
+    guns: Query<(Entity, &Gun), Added<Gun>>,
+) {
+    for (entity, gun) in &guns {
+        if gun.kind == GunKind::Pistol {
+            commands.entity(entity).insert(Sprite {
+                image: asset_server.load("sprites/guns/pistol.png"),
+                custom_size: Some(Vec2::new(1.0, 0.55)),
+                ..default()
+            });
+        }
+    }
+}
+
+pub fn update_visuals(
+    inventories: Query<(&PlayerInventory, &Children), With<Player>>,
+    mut guns: Query<(Entity, &mut Transform, &mut Visibility), With<Gun>>,
+    indicators: Query<&Transform, (With<MovementIndicatorVisual>, Without<Gun>)>,
+) {
+    for (inventory, children) in &inventories {
+        let selected_gun = inventory
+            .active_slots
+            .get(inventory.selected_slot)
+            .copied()
+            .flatten();
+        let indicator_transform = children.iter().find_map(|child| indicators.get(child).ok());
+
+        for child in children.iter() {
+            let Ok((entity, mut transform, mut visibility)) = guns.get_mut(child) else {
+                continue;
+            };
+
+            if Some(entity) == selected_gun
+                && let Some(indicator_transform) = indicator_transform
+            {
+                transform.translation =
+                    indicator_transform.translation - Vec3::Z * GUN_VISUAL_DEPTH_OFFSET;
+                *visibility = Visibility::Visible;
+            } else {
+                *visibility = Visibility::Hidden;
+            }
+        }
+    }
 }
 
 #[cfg(test)]
