@@ -27,8 +27,8 @@ pub fn init(commands: &mut Commands, position: Vec2, health: f32) {
                 shape: CollisionShape::Rectangle { size: Vec2::ONE },
                 offset: Vec2::ZERO,
             },
-            Transform::from_translation(position.extend(0.0)),
-            Sprite::from_color(Color::srgb(0., 0.9, 0.), Vec2::new(1.0, 1.0)),
+            Transform::from_translation(Vec3::new(0.0, 0.0, 0.0)),
+            Sprite::from_color(Color::srgb(0.0, 0.9, 0.0), Vec2::new(1.0, 1.0)),
         ))
         .id();
 

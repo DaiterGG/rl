@@ -29,10 +29,7 @@ impl Enemy {
 pub fn spawn(commands: &mut Commands, kind: EnemyKind, position: Vec2) -> Entity {
     let entity = commands
         .spawn((
-            Name::new(match kind {
-                EnemyKind::Creep => "Creep Enemy",
-                EnemyKind::Launcher => "Launcher Enemy",
-            }),
+            Name::new("Enemy"),
             DespawnOnExit(GameState::GameCombat),
             Enemy { kind },
             Hp(1.0),
