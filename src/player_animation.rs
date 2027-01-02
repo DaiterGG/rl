@@ -24,8 +24,8 @@ pub struct Hand;
 impl Default for MovementIndicator {
     fn default() -> Self {
         Self {
-            last_direction: Vec2::Y,
-            angle: std::f32::consts::FRAC_PI_2,
+            last_direction: Vec2::X,
+            angle: 0.0,
         }
     }
 }
@@ -200,5 +200,14 @@ mod tests {
         let above_ellipse_center = ellipse_point(std::f32::consts::FRAC_PI_2, 1.0, 1.0);
         assert!(offset.y + above_ellipse_center.y < 0.0);
         assert!(marker_depth(above_ellipse_center) < 0.0);
+    }
+
+    #[test]
+    fn default_hand_depth_starts_in_front_of_the_player() {
+        let indicator = MovementIndicator::default();
+        let point = ellipse_point(indicator.angle, 1.0, 1.0);
+
+        assert_eq!(indicator.last_direction, Vec2::X);
+        assert!(marker_depth(point) > 0.0);
     }
 }
