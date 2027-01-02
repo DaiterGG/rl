@@ -7,6 +7,7 @@ use crate::{debug::DebugUi, map::Map};
 #[derive(Clone, Copy, Debug, Hash, PartialEq, Eq)]
 pub enum InputAction {
     ToggleDebugUi,
+    ToggleTimeStop,
     OpenPauseMenu,
     MoveUp,
     MoveDown,
@@ -16,8 +17,9 @@ pub enum InputAction {
 }
 
 impl InputAction {
-    const ALL: [Self; 7] = [
+    const ALL: [Self; 8] = [
         Self::ToggleDebugUi,
+        Self::ToggleTimeStop,
         Self::OpenPauseMenu,
         Self::MoveUp,
         Self::MoveDown,
@@ -27,7 +29,10 @@ impl InputAction {
     ];
 
     fn is_ui_only(self) -> bool {
-        matches!(self, Self::ToggleDebugUi | Self::OpenPauseMenu)
+        matches!(
+            self,
+            Self::ToggleDebugUi | Self::ToggleTimeStop | Self::OpenPauseMenu
+        )
     }
 }
 
@@ -81,6 +86,7 @@ impl Default for InputBindings {
     fn default() -> Self {
         let bindings = HashMap::from([
             (InputBinding::Key(KeyCode::F2), InputAction::ToggleDebugUi),
+            (InputBinding::Key(KeyCode::F3), InputAction::ToggleTimeStop),
             (
                 InputBinding::Key(KeyCode::Escape),
                 InputAction::OpenPauseMenu,
@@ -321,13 +327,18 @@ fn dispatch_ui_input_transitions(mut input_state: ResMut<InputState>, mut comman
     }
 }
 
-fn handle_input_transition(transition: On<InputTransition>, mut debug_ui: ResMut<DebugUi>) {
+fn handle_input_transition(
+    transition: On<InputTransition>,
+    mut debug_ui: ResMut<DebugUi>,
+    mut time: ResMut<Time<Virtual>>,
+) {
     if transition.phase != InputPhase::Pressed {
         return;
     }
 
     match transition.action {
         InputAction::ToggleDebugUi => debug_ui.panel_open = !debug_ui.panel_open,
+        InputAction::ToggleTimeStop if debug_ui.panel_open => time.toggle(),
         _ => {}
     }
 }
@@ -351,6 +362,7 @@ mod tests {
         let mut app = App::new();
         app.init_resource::<InputState>()
             .init_resource::<DebugUi>()
+            .init_resource::<Time<Virtual>>()
             .init_resource::<ObservedTransitions>()
             .add_observer(handle_input_transition)
             .add_observer(record_transition)
@@ -393,6 +405,7 @@ mod tests {
         app.init_resource::<ButtonInput<KeyCode>>()
             .init_resource::<ButtonInput<MouseButton>>()
             .init_resource::<DebugUi>()
+            .init_resource::<Time<Virtual>>()
             .init_resource::<ObservedTransitions>()
             .add_plugins(InputEventsPlugin)
             .add_observer(record_transition);
@@ -425,5 +438,55 @@ mod tests {
             Some(&InputAction::OpenPauseMenu)
         );
         assert!(InputAction::OpenPauseMenu.is_ui_only());
+    }
+
+    #[test]
+    fn f3_toggles_time_only_while_debug_ui_is_open() {
+        let mut app = App::new();
+        app.init_resource::<ButtonInput<KeyCode>>()
+            .init_resource::<ButtonInput<MouseButton>>()
+            .init_resource::<Time<Virtual>>()
+            .init_resource::<DebugUi>()
+            .add_plugins(InputEventsPlugin);
+        app.world_mut().resource_mut::<DebugUi>().panel_open = true;
+
+        {
+            let mut keyboard = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+            keyboard.press(KeyCode::F3);
+        }
+        app.world_mut().run_schedule(PreUpdate);
+        app.world_mut().run_schedule(Update);
+        assert!(app.world().resource::<Time<Virtual>>().is_paused());
+
+        {
+            let mut keyboard = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+            keyboard.release(KeyCode::F3);
+        }
+        app.world_mut().run_schedule(PreUpdate);
+        app.world_mut().run_schedule(Update);
+
+        {
+            let mut keyboard = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+            keyboard.press(KeyCode::F3);
+        }
+        app.world_mut().run_schedule(PreUpdate);
+        app.world_mut().run_schedule(Update);
+        assert!(!app.world().resource::<Time<Virtual>>().is_paused());
+
+        app.world_mut().resource_mut::<DebugUi>().panel_open = false;
+        {
+            let mut keyboard = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+            keyboard.release(KeyCode::F3);
+        }
+        app.world_mut().run_schedule(PreUpdate);
+        app.world_mut().run_schedule(Update);
+
+        {
+            let mut keyboard = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+            keyboard.press(KeyCode::F3);
+        }
+        app.world_mut().run_schedule(PreUpdate);
+        app.world_mut().run_schedule(Update);
+        assert!(!app.world().resource::<Time<Virtual>>().is_paused());
     }
 }
