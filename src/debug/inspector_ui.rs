@@ -31,7 +31,7 @@ fn draw_world_inspector(world: &mut World) {
         .clone();
 
     egui::Window::new("World Inspector")
-        .fixed_pos(egui::pos2(312.0, 6.0))
+        .anchor(egui::Align2::RIGHT_TOP, egui::vec2(-6.0, 6.0))
         .default_size(egui::vec2(400.0, 600.0))
         .show(egui_context.get_mut(), |ui| {
             egui::ScrollArea::both().show(ui, |ui| {
