@@ -4,6 +4,7 @@ use std::{
 };
 
 use bevy::{
+    camera::RenderTarget,
     prelude::*,
     render::view::screenshot::{Screenshot, ScreenshotCaptured, save_to_disk},
 };
@@ -35,10 +36,12 @@ struct ScreenshotSequence(u64);
 #[derive(Resource, Default)]
 pub(super) struct ScreenshotStatus {
     pub(super) captured: bool,
+    pub(super) has_non_black_pixels: bool,
+    pub(super) has_player_pixels: bool,
 }
 
-#[derive(Message, Default)]
-pub(super) struct IntegrationScreenshot;
+#[derive(Message)]
+pub(super) struct IntegrationScreenshot(pub(super) RenderTarget);
 
 fn run_directory() -> Result<PathBuf, String> {
     let timestamp = SystemTime::now()
@@ -56,21 +59,36 @@ fn capture_requested_screenshots(
     mut requests: MessageReader<IntegrationScreenshot>,
     run_dir: Res<ScreenshotRunDirectory>,
     mut sequence: ResMut<ScreenshotSequence>,
+    mut status: ResMut<ScreenshotStatus>,
 ) {
-    for _ in requests.read() {
+    for request in requests.read() {
+        status.captured = false;
+        status.has_non_black_pixels = false;
+        status.has_player_pixels = false;
         let path = run_dir.0.join(format!("screenshot-{:03}.png", sequence.0));
         sequence.0 += 1;
         info!("Saving integration screenshot to '{}'.", path.display());
         commands
-            .spawn(Screenshot::primary_window())
+            .spawn(Screenshot(request.0.clone()))
             .observe(save_to_disk(path))
             .observe(mark_screenshot_captured);
     }
 }
 
 fn mark_screenshot_captured(
-    _screenshot: On<ScreenshotCaptured>,
+    screenshot: On<ScreenshotCaptured>,
     mut status: ResMut<ScreenshotStatus>,
 ) {
     status.captured = true;
+    match screenshot.image.clone().try_into_dynamic() {
+        Ok(image) => {
+            let pixels = image.to_rgb8();
+            status.has_non_black_pixels = pixels.pixels().any(|pixel| pixel.0 != [0, 0, 0]);
+            status.has_player_pixels = pixels.pixels().any(|pixel| {
+                let [red, green, blue] = pixel.0;
+                green > 150 && red < 50 && blue < 50
+            });
+        }
+        Err(error) => error!("Failed to inspect the integration screenshot: {error}"),
+    }
 }

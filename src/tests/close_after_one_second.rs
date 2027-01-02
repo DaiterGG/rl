@@ -22,7 +22,9 @@ fn start_timer(mut timer: ResMut<CloseTimer>) {
 fn request_initial_screenshot(
     mut request: MessageWriter<super::screenshots::IntegrationScreenshot>,
 ) {
-    request.write(super::screenshots::IntegrationScreenshot);
+    request.write(super::screenshots::IntegrationScreenshot(
+        bevy::render::view::screenshot::Screenshot::primary_window().0,
+    ));
 }
 
 fn exit_when_timer_finishes(
