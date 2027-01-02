@@ -13,10 +13,12 @@ mod health;
 mod hitbox;
 mod input_events;
 mod inventory;
+mod main_menu;
 mod map;
 mod menu;
 mod modifier;
 mod movement;
+mod pause_menu;
 mod player;
 mod player_animation;
 mod player_inventory;
@@ -55,18 +57,18 @@ fn main() {
         .init_state::<game_state::GameState>()
         .add_sub_state::<game_state::CombatState>()
         .add_sub_state::<game_state::PauseCombatState>()
-        .add_observer(menu::on_resume_button_activated)
-        .add_observer(menu::on_start_button_activated)
-        .add_observer(menu::on_main_menu_button_activated)
-        .add_observer(menu::toggle_pause_menu_on_input)
+        .add_observer(pause_menu::on_resume_button_activated)
+        .add_observer(main_menu::on_start_button_activated)
+        .add_observer(pause_menu::on_main_menu_button_activated)
+        .add_observer(pause_menu::toggle_pause_menu_on_input)
         .add_systems(Startup, camera::spawn_camera)
         .add_systems(
             OnEnter(game_state::GameState::MainMenu),
-            menu::spawn_main_menu,
+            main_menu::spawn_main_menu,
         )
         .add_systems(
             OnEnter(game_state::PauseCombatState::PauseCombat),
-            menu::spawn_pause_menu,
+            pause_menu::spawn_pause_menu,
         )
         .add_systems(OnEnter(game_state::GameState::GameCombat), init_game_world)
         .add_systems(
