@@ -57,7 +57,7 @@ impl Map {
         }
     }
 
-    pub fn update(&mut self, commands: &mut Commands, coordinates: Vec<IVec2>) {
+    pub fn update(&mut self, commands: &mut Commands, parent: Entity, coordinates: Vec<IVec2>) {
         let mut changed_tiles = HashSet::new();
 
         for coordinate in coordinates {
@@ -72,9 +72,9 @@ impl Map {
         }
 
         for position in &changed_tiles {
-            spawn_floor_tile(commands, &mut self.floor_tiles, *position);
+            spawn_floor_tile(commands, &mut self.floor_tiles, parent, *position);
         }
-        sync_walls_near_tiles(commands, self, &changed_tiles);
+        sync_walls_near_tiles(commands, self, parent, &changed_tiles);
     }
 
     pub fn wall_entities(&self) -> &HashMap<IVec2, Entity> {
@@ -82,8 +82,8 @@ impl Map {
     }
 }
 
-pub fn sync_walls(commands: &mut Commands, map: &mut Map) {
-    sync_floor_tiles(commands, map);
+pub fn sync_walls(commands: &mut Commands, map: &mut Map, parent: Entity) {
+    sync_floor_tiles(commands, map, parent);
 
     let mut wall_positions = HashSet::new();
     for tile in &map.tile_positions {
@@ -115,11 +115,16 @@ pub fn sync_walls(commands: &mut Commands, map: &mut Map) {
     }
 
     for position in wall_positions {
-        spawn_wall(commands, map, position);
+        spawn_wall(commands, map, parent, position);
     }
 }
 
-fn sync_walls_near_tiles(commands: &mut Commands, map: &mut Map, changed_tiles: &HashSet<IVec2>) {
+fn sync_walls_near_tiles(
+    commands: &mut Commands,
+    map: &mut Map,
+    parent: Entity,
+    changed_tiles: &HashSet<IVec2>,
+) {
     let mut buffered_wall_positions = HashSet::new();
     for tile in changed_tiles {
         for y in -1..=1 {
@@ -139,24 +144,24 @@ fn sync_walls_near_tiles(commands: &mut Commands, map: &mut Map, changed_tiles: 
             });
 
         if should_be_wall {
-            spawn_wall(commands, map, position);
+            spawn_wall(commands, map, parent, position);
         } else if let Some(entity) = map.walls.remove(&position) {
             commands.entity(entity).despawn();
         }
     }
 }
 
-fn spawn_wall(commands: &mut Commands, map: &mut Map, position: IVec2) {
+fn spawn_wall(commands: &mut Commands, map: &mut Map, parent: Entity, position: IVec2) {
     if map.walls.contains_key(&position) {
         return;
     }
 
     let entity = commands
         .spawn((
-            DespawnOnExit(GameState::GameCombat),
             Wall,
             Sprite::from_color(Color::srgb(0.0, 0.0, 1.0), Vec2::ONE),
             Transform::from_xyz(position.x as f32, position.y as f32, 0.0),
+            ChildOf(parent),
             Hitbox {
                 kind: CollisionType::Wall,
                 shape: CollisionShape::Rectangle { size: Vec2::ONE },
@@ -167,7 +172,7 @@ fn spawn_wall(commands: &mut Commands, map: &mut Map, position: IVec2) {
     map.walls.insert(position, entity);
 }
 
-fn spawn_outside_background(commands: &mut Commands) {
+fn spawn_outside_background(commands: &mut Commands, parent: Entity) {
     let size = Vec2::new(
         (PLAYABLE_MAX.x - PLAYABLE_MIN.x + 1) as f32 + OUTSIDE_BACKGROUND_MARGIN * 2.0,
         (PLAYABLE_MAX.y - PLAYABLE_MIN.y + 1) as f32 + OUTSIDE_BACKGROUND_MARGIN * 2.0,
@@ -178,13 +183,13 @@ fn spawn_outside_background(commands: &mut Commands) {
         -2.0,
     );
     commands.spawn((
-        DespawnOnExit(GameState::GameCombat),
         Sprite::from_color(Color::srgb(0.0, 0.0, 1.0), size),
         transform,
+        ChildOf(parent),
     ));
 }
 
-fn sync_floor_tiles(commands: &mut Commands, map: &mut Map) {
+fn sync_floor_tiles(commands: &mut Commands, map: &mut Map, parent: Entity) {
     let obsolete_tiles: Vec<_> = map
         .floor_tiles
         .iter()
@@ -199,13 +204,14 @@ fn sync_floor_tiles(commands: &mut Commands, map: &mut Map) {
     }
 
     for position in &map.tile_positions {
-        spawn_floor_tile(commands, &mut map.floor_tiles, *position);
+        spawn_floor_tile(commands, &mut map.floor_tiles, parent, *position);
     }
 }
 
 fn spawn_floor_tile(
     commands: &mut Commands,
     floor_tiles: &mut HashMap<IVec2, Entity>,
+    parent: Entity,
     position: IVec2,
 ) {
     if floor_tiles.contains_key(&position) {
@@ -220,10 +226,10 @@ fn spawn_floor_tile(
 
     let entity = commands
         .spawn((
-            DespawnOnExit(GameState::GameCombat),
             FloorTile,
             Sprite::from_color(color, Vec2::ONE),
             Transform::from_xyz(position.x as f32, position.y as f32, -1.0),
+            ChildOf(parent),
         ))
         .id();
     floor_tiles.insert(position, entity);
@@ -240,11 +246,14 @@ impl Default for Spawner {
 }
 
 pub fn init(commands: &mut Commands, player_health: f32) {
-    commands.spawn((Spawner::default(), DespawnOnExit(GameState::GameCombat)));
+    let map_entity = commands
+        .spawn((DespawnOnExit(GameState::GameCombat), Transform::default()))
+        .id();
+    commands.spawn((Spawner::default(), ChildOf(map_entity)));
     let mut map = Map::new();
-    sync_walls(commands, &mut map);
-    commands.spawn((map, DespawnOnExit(GameState::GameCombat)));
-    spawn_outside_background(commands);
+    sync_walls(commands, &mut map, map_entity);
+    commands.entity(map_entity).insert(map);
+    spawn_outside_background(commands, map_entity);
     crate::player::init(commands, Vec2::new(0.0, 0.0), player_health);
 }
 
@@ -379,8 +388,11 @@ mod tests {
             .flat_map(|y| (0..MAP_SIZE).map(move |x| IVec2::new(x, y)))
             .filter(|position| *position != wall_position)
             .collect();
+        let map_entity = commands
+            .spawn((Transform::default(), DespawnOnExit(GameState::GameCombat)))
+            .id();
         let mut map = Map::from_tiles(tiles);
-        sync_walls(&mut commands, &mut map);
+        sync_walls(&mut commands, &mut map, map_entity);
 
         let entity = *map
             .wall_entities()
@@ -390,21 +402,25 @@ mod tests {
             entity,
             initial_count: map.wall_entities().len(),
         });
-        commands.spawn(map);
+        commands.entity(map_entity).insert(map);
     }
 
     fn destroy_one_wall(
         mut commands: Commands,
         mut request: ResMut<RecalculateWall>,
-        mut maps: Query<&mut Map>,
+        mut maps: Query<(Entity, &mut Map)>,
     ) {
         if !request.0 {
             return;
         }
         request.0 = false;
 
-        let mut map = maps.single_mut().expect("Expected exactly one map");
-        map.update(&mut commands, vec![IVec2::new(MAP_SIZE / 2, MAP_SIZE / 2)]);
+        let (map_entity, mut map) = maps.single_mut().expect("Expected exactly one map");
+        map.update(
+            &mut commands,
+            map_entity,
+            vec![IVec2::new(MAP_SIZE / 2, MAP_SIZE / 2)],
+        );
     }
 
     #[test]
