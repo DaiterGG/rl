@@ -7,6 +7,7 @@ mod collision;
 mod debug;
 mod enemy;
 mod game_state;
+mod gameplay_overlay;
 mod gun;
 mod gun_registry;
 mod health;
@@ -64,7 +65,11 @@ fn main() {
                     ..default()
                 }),
         )
-        .add_plugins((debug::DebugUiPlugin, debug::WorldInspectorUiPlugin))
+        .add_plugins((
+            debug::DebugUiPlugin,
+            debug::WorldInspectorUiPlugin,
+            gameplay_overlay::GameplayOverlayPlugin,
+        ))
         .add_plugins(input_events::InputEventsPlugin)
         .init_state::<game_state::GameState>()
         .add_sub_state::<game_state::CombatState>()
