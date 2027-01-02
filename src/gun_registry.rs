@@ -1,9 +1,7 @@
-use bevy::prelude::*;
-
 use crate::{
     bullet::InventoryBullet,
     bullet_registry::BulletKind,
-    gun::{Gun, GunKind, GunVisual},
+    gun::{Gun, GunKind},
     inventory::Inventory,
 };
 
@@ -13,7 +11,6 @@ pub fn assemble(kind: GunKind) -> (Gun, Inventory) {
             Gun {
                 kind,
                 bullet: InventoryBullet::from_kind(BulletKind::Bullet44),
-                visual: None,
                 ..Gun::default()
             },
             Inventory::with_capacity(6),
@@ -22,10 +19,6 @@ pub fn assemble(kind: GunKind) -> (Gun, Inventory) {
             Gun {
                 kind,
                 bullet: InventoryBullet::from_kind(BulletKind::Bullet44),
-                visual: Some(GunVisual {
-                    image: "sprites/guns/pistol.png",
-                    custom_size: Vec2::new(1.0, 0.55),
-                }),
                 ..Gun::default()
             },
             Inventory::with_capacity(12),
@@ -34,7 +27,6 @@ pub fn assemble(kind: GunKind) -> (Gun, Inventory) {
             Gun {
                 kind,
                 bullet: InventoryBullet::from_kind(BulletKind::Bullet9),
-                visual: None,
                 ..Gun::default()
             },
             Inventory::with_capacity(25),
@@ -45,15 +37,6 @@ pub fn assemble(kind: GunKind) -> (Gun, Inventory) {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn returns_visual_config_for_pistol() {
-        let (gun, _) = assemble(GunKind::Pistol);
-        let visual = gun.visual.expect("Pistol should have a visual");
-
-        assert_eq!(visual.image, "sprites/guns/pistol.png");
-        assert_eq!(visual.custom_size, Vec2::new(1.0, 0.55));
-    }
 
     #[test]
     fn assembles_each_gun_with_its_configured_inventory() {
