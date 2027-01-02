@@ -194,10 +194,10 @@ pub fn spawn_visuals(
     guns: Query<(Entity, &Gun), Added<Gun>>,
 ) {
     for (entity, gun) in &guns {
-        if gun.kind == GunKind::Pistol {
+        if let Some(visual) = gun_registry::visual(gun.kind) {
             commands.entity(entity).insert(Sprite {
-                image: asset_server.load("sprites/guns/pistol.png"),
-                custom_size: Some(Vec2::new(1.0, 0.55)),
+                image: asset_server.load(visual.image),
+                custom_size: Some(visual.custom_size),
                 ..default()
             });
         }
