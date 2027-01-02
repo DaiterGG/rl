@@ -32,19 +32,23 @@ impl bevy::app::Plugin for DebugUiPlugin {
 
 fn spawn_debug_screen_tabs(parent: &mut ChildSpawnerCommands<'_>) {
     parent
-        .spawn(Node {
-            width: Val::Percent(100.0),
-            height: Val::Px(24.0),
-            flex_direction: FlexDirection::Row,
-            column_gap: Val::Px(3.0),
-            ..default()
-        })
+        .spawn((
+            Name::new("Debug Tabs"),
+            Node {
+                width: Val::Percent(100.0),
+                height: Val::Px(24.0),
+                flex_direction: FlexDirection::Row,
+                column_gap: Val::Px(3.0),
+                ..default()
+            },
+        ))
         .with_children(|tabs| {
             for (screen, label) in [
                 (DebugScreen::Original, "Debug"),
                 (DebugScreen::View, "View"),
             ] {
                 tabs.spawn((
+                    Name::new(format!("{label} Tab")),
                     Button,
                     Hovered::default(),
                     DebugScreenButton(screen),
@@ -57,6 +61,7 @@ fn spawn_debug_screen_tabs(parent: &mut ChildSpawnerCommands<'_>) {
                     },
                     BackgroundColor(Color::srgb(0.2, 0.2, 0.24)),
                     children![(
+                        Name::new(format!("{label} Tab Label")),
                         Text::new(label),
                         TextFont::from_font_size(9.0),
                         TextColor(Color::WHITE),

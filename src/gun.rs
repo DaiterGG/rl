@@ -162,6 +162,7 @@ pub fn spawn(commands: &mut Commands, parent: Entity, kind: GunKind, position: V
     let bullet_kind = gun.bullet.kind;
     let gun_entity = commands
         .spawn((
+            Name::new(format!("Gun: {kind:?}")),
             DespawnOnExit(GameState::GameCombat),
             gun,
             Visibility::Hidden,
@@ -173,6 +174,7 @@ pub fn spawn(commands: &mut Commands, parent: Entity, kind: GunKind, position: V
     for slot in 0..inventory.len() {
         let bullet_entity = commands
             .spawn((
+                Name::new(format!("Gun Inventory Bullet {slot}")),
                 DespawnOnExit(GameState::GameCombat),
                 Item,
                 InventoryBullet::from_kind(bullet_kind),

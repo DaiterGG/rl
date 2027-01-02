@@ -44,6 +44,7 @@ pub fn spawn(
     let stats = inventory_bullet.stats;
     commands
         .spawn((
+            Name::new("Projectile"),
             DespawnOnExit(GameState::GameCombat),
             RealBullet { inventory_bullet },
             Sprite::from_color(Color::srgb(1.0, 0.75, 0.1), stats.hitbox_size),

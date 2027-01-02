@@ -96,9 +96,15 @@ struct AnimationDragState {
 
 fn spawn_view_panel(mut commands: Commands, tuning: Res<TuningValues>) {
     commands
-        .spawn((ViewPanel, GlobalZIndex(100), debug_tab_panel_node()))
+        .spawn((
+            Name::new("View Panel"),
+            ViewPanel,
+            GlobalZIndex(100),
+            debug_tab_panel_node(),
+        ))
         .with_children(|panel| {
             panel.spawn((
+                Name::new("View Panel Heading"),
                 Text::new("View"),
                 TextFont::from_font_size(14.0),
                 TextColor(Color::WHITE),
@@ -106,6 +112,7 @@ fn spawn_view_panel(mut commands: Commands, tuning: Res<TuningValues>) {
             spawn_debug_screen_tabs(panel);
 
             panel.spawn((
+                Name::new("Time Toggle"),
                 Button,
                 Hovered::default(),
                 TimeToggleButton,
@@ -118,6 +125,7 @@ fn spawn_view_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                 },
                 BackgroundColor(Color::srgb(0.2, 0.2, 0.24)),
                 children![(
+                    Name::new("Time Toggle Label"),
                     Text::new("Time: Running"),
                     TimeToggleLabel,
                     TextFont::from_font_size(11.0),
@@ -125,6 +133,7 @@ fn spawn_view_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                 )],
             ));
             panel.spawn((
+                Name::new("Cursor Zoom Toggle"),
                 Button,
                 Hovered::default(),
                 CursorZoomToggleButton,
@@ -137,6 +146,7 @@ fn spawn_view_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                 },
                 BackgroundColor(Color::srgb(0.2, 0.2, 0.24)),
                 children![(
+                    Name::new("Cursor Zoom Toggle Label"),
                     Text::new("Wheel Zoom: Off"),
                     CursorZoomToggleLabel,
                     TextFont::from_font_size(11.0),
@@ -144,6 +154,7 @@ fn spawn_view_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                 )],
             ));
             panel.spawn((
+                Name::new("Animation Editor Toggle"),
                 Button,
                 Hovered::default(),
                 AnimationEditorToggleButton,
@@ -156,6 +167,7 @@ fn spawn_view_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                 },
                 BackgroundColor(Color::srgb(0.2, 0.2, 0.24)),
                 children![(
+                    Name::new("Animation Editor Toggle Label"),
                     Text::new("Edit Player Animation"),
                     AnimationEditorToggleLabel,
                     TextFont::from_font_size(11.0),
@@ -164,6 +176,7 @@ fn spawn_view_panel(mut commands: Commands, tuning: Res<TuningValues>) {
             ));
             panel
                 .spawn((
+                    Name::new("Player Animation Editor"),
                     AnimationEditorPanel,
                     Node {
                         width: Val::Percent(100.0),
@@ -175,6 +188,7 @@ fn spawn_view_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                 ))
                 .with_children(|editor| {
                     editor.spawn((
+                        Name::new("Player Animation Editor Heading"),
                         Text::new("Player Animation"),
                         TextFont::from_font_size(12.0),
                         TextColor(Color::srgb(0.85, 0.88, 0.94)),
@@ -226,14 +240,18 @@ fn spawn_view_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                     );
                 });
             panel
-                .spawn(Node {
-                    width: Val::Percent(100.0),
-                    flex_direction: FlexDirection::Row,
-                    column_gap: Val::Px(4.0),
-                    ..default()
-                })
+                .spawn((
+                    Name::new("Camera Zoom Controls"),
+                    Node {
+                        width: Val::Percent(100.0),
+                        flex_direction: FlexDirection::Row,
+                        column_gap: Val::Px(4.0),
+                        ..default()
+                    },
+                ))
                 .with_children(|zoom_buttons| {
                     zoom_buttons.spawn((
+                        Name::new("Camera Zoom Out"),
                         Button,
                         Hovered::default(),
                         ZoomOutButton,
@@ -246,12 +264,14 @@ fn spawn_view_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                         },
                         BackgroundColor(Color::srgb(0.2, 0.2, 0.24)),
                         children![(
+                            Name::new("Camera Zoom Out Label"),
                             Text::new("Zoom -"),
                             TextFont::from_font_size(11.0),
                             TextColor(Color::WHITE),
                         )],
                     ));
                     zoom_buttons.spawn((
+                        Name::new("Camera Zoom In"),
                         Button,
                         Hovered::default(),
                         ZoomInButton,
@@ -264,6 +284,7 @@ fn spawn_view_panel(mut commands: Commands, tuning: Res<TuningValues>) {
                         },
                         BackgroundColor(Color::srgb(0.2, 0.2, 0.24)),
                         children![(
+                            Name::new("Camera Zoom In Label"),
                             Text::new("Zoom +"),
                             TextFont::from_font_size(11.0),
                             TextColor(Color::WHITE),

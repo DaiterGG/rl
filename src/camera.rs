@@ -7,6 +7,7 @@ use crate::{
 
 pub fn spawn_camera(mut commands: Commands, tuning: Res<TuningValues>) {
     commands.spawn((
+        Name::new("Main Camera"),
         Camera2d,
         Projection::from(OrthographicProjection {
             scaling_mode: ScalingMode::FixedHorizontal {

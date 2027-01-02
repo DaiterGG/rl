@@ -46,6 +46,7 @@ impl std::iter::Sum for ModifierState {
 pub fn spawn(commands: &mut Commands, kind: ModifierKind, state: ModifierState) -> Entity {
     commands
         .spawn((
+            Name::new(format!("Modifier: {:?}", kind)),
             Modifier { kind, state },
             DespawnOnExit(GameState::GameCombat),
         ))

@@ -121,6 +121,7 @@ pub(super) fn spawn_float_tuning_control(
     tab_index: i32,
 ) {
     let mut entry = parent.spawn((
+        Name::new(format!("Tuning Entry: {label}")),
         FloatTuningEntry { label, key },
         Node {
             width: Val::Percent(100.0),
@@ -139,6 +140,7 @@ pub(super) fn spawn_float_tuning_control(
 
     entry.with_children(|row| {
         row.spawn((
+            Name::new(format!("Tuning Label: {label}")),
             Text::new(label),
             TextFont::from_font_size(11.0),
             TextColor(Color::WHITE),
@@ -150,6 +152,7 @@ pub(super) fn spawn_float_tuning_control(
         ));
 
         row.spawn((
+            Name::new(format!("Tuning Input: {label}")),
             FloatTuningInput(id),
             TextInput,
             EditableText::new(value.to_string()),
@@ -167,6 +170,7 @@ pub(super) fn spawn_float_tuning_control(
         ));
 
         row.spawn((
+            Name::new(format!("Tuning Drag Handle: {label}")),
             Button,
             Hovered::default(),
             FloatTuningDragHandle(id),
@@ -179,6 +183,7 @@ pub(super) fn spawn_float_tuning_control(
             },
             BackgroundColor(Color::srgba(0.2, 0.22, 0.28, 0.9)),
             children![(
+                Name::new("Tuning Drag Handle Label"),
                 Text::new("<>"),
                 TextFont::from_font_size(10.0),
                 TextColor(Color::WHITE),
@@ -187,6 +192,7 @@ pub(super) fn spawn_float_tuning_control(
 
         #[cfg(not(target_arch = "wasm32"))]
         row.spawn((
+            Name::new(format!("Save Tuning: {label}")),
             Button,
             Hovered::default(),
             SaveTuningButton,
@@ -200,6 +206,7 @@ pub(super) fn spawn_float_tuning_control(
             },
             BackgroundColor(Color::srgb(0.16, 0.32, 0.22)),
             children![(
+                Name::new("Save Tuning Label"),
                 Text::new("Save"),
                 TextFont::from_font_size(9.0),
                 TextColor(Color::WHITE),

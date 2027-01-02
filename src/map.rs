@@ -158,6 +158,7 @@ fn spawn_wall(commands: &mut Commands, map: &mut Map, parent: Entity, position: 
 
     let entity = commands
         .spawn((
+            Name::new(format!("Wall ({}, {})", position.x, position.y)),
             Wall,
             Sprite::from_color(Color::srgb(0.0, 0.0, 1.0), Vec2::ONE),
             Transform::from_xyz(position.x as f32, position.y as f32, 0.0),
@@ -183,6 +184,7 @@ fn spawn_outside_background(commands: &mut Commands, parent: Entity) {
         -2.0,
     );
     commands.spawn((
+        Name::new("Outside Background"),
         Sprite::from_color(Color::srgb(0.0, 0.0, 1.0), size),
         transform,
         ChildOf(parent),
@@ -226,6 +228,7 @@ fn spawn_floor_tile(
 
     let entity = commands
         .spawn((
+            Name::new(format!("Floor Tile ({}, {})", position.x, position.y)),
             FloorTile,
             Sprite::from_color(color, Vec2::ONE),
             Transform::from_xyz(position.x as f32, position.y as f32, -1.0),
@@ -247,9 +250,17 @@ impl Default for Spawner {
 
 pub fn init(commands: &mut Commands, player_health: f32) {
     let map_entity = commands
-        .spawn((DespawnOnExit(GameState::GameCombat), Transform::default()))
+        .spawn((
+            Name::new("Map"),
+            DespawnOnExit(GameState::GameCombat),
+            Transform::default(),
+        ))
         .id();
-    commands.spawn((Spawner::default(), ChildOf(map_entity)));
+    commands.spawn((
+        Name::new("Enemy Spawner"),
+        Spawner::default(),
+        ChildOf(map_entity),
+    ));
     let mut map = Map::new();
     sync_walls(commands, &mut map, map_entity);
     commands.entity(map_entity).insert(map);

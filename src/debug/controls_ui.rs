@@ -50,6 +50,7 @@ struct PlayerWallCollisionToggleLabel;
 fn spawn_controls_panel(mut commands: Commands) {
     commands
         .spawn((
+            Name::new("Debug Controls Panel"),
             ControlsPanel,
             GlobalZIndex(100),
             Node {
@@ -65,11 +66,13 @@ fn spawn_controls_panel(mut commands: Commands) {
         ))
         .with_children(|panel| {
             panel.spawn((
+                Name::new("Debug Panel Heading"),
                 Text::new("Debug"),
                 TextFont::from_font_size(14.0),
                 TextColor(Color::WHITE),
             ));
             panel.spawn((
+                Name::new("Hitbox Toggle"),
                 Button,
                 Hovered::default(),
                 HitboxToggleButton,
@@ -82,6 +85,7 @@ fn spawn_controls_panel(mut commands: Commands) {
                 },
                 BackgroundColor(Color::srgb(0.16, 0.32, 0.22)),
                 children![(
+                    Name::new("Hitbox Toggle Label"),
                     Text::new("Hitboxes: Off"),
                     HitboxToggleLabel,
                     TextFont::from_font_size(11.0),
@@ -89,6 +93,7 @@ fn spawn_controls_panel(mut commands: Commands) {
                 )],
             ));
             panel.spawn((
+                Name::new("Player Wall Collision Toggle"),
                 Button,
                 Hovered::default(),
                 PlayerWallCollisionToggleButton,
@@ -101,6 +106,7 @@ fn spawn_controls_panel(mut commands: Commands) {
                 },
                 BackgroundColor(Color::srgb(0.16, 0.32, 0.22)),
                 children![(
+                    Name::new("Player Wall Collision Toggle Label"),
                     Text::new("Player Walls: On"),
                     PlayerWallCollisionToggleLabel,
                     TextFont::from_font_size(11.0),
@@ -110,6 +116,7 @@ fn spawn_controls_panel(mut commands: Commands) {
         });
 
     commands.spawn((
+        Name::new("Player Velocity Readout"),
         PlayerVelocityReadout,
         GlobalZIndex(100),
         Node {

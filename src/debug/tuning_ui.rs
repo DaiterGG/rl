@@ -67,6 +67,7 @@ const CURSOR_WRAP_MARGIN: f32 = 2.0;
 fn spawn_tuning_panel(mut commands: Commands, tuning: Res<TuningValues>) {
     commands
         .spawn((
+            Name::new("Tuning Panel"),
             TuningPanel,
             GlobalZIndex(100),
             super::debug_tab_panel_node(),
@@ -74,6 +75,7 @@ fn spawn_tuning_panel(mut commands: Commands, tuning: Res<TuningValues>) {
         ))
         .with_children(|panel| {
             panel.spawn((
+                Name::new("Tuning Panel Heading"),
                 Text::new("Tune"),
                 TextFont::from_font_size(14.0),
                 TextColor(Color::WHITE),
@@ -81,21 +83,26 @@ fn spawn_tuning_panel(mut commands: Commands, tuning: Res<TuningValues>) {
             spawn_debug_screen_tabs(panel);
 
             panel
-                .spawn(Node {
-                    width: Val::Percent(100.0),
-                    height: Val::Px(24.0),
-                    flex_direction: FlexDirection::Row,
-                    align_items: AlignItems::Center,
-                    column_gap: Val::Px(4.0),
-                    ..default()
-                })
+                .spawn((
+                    Name::new("Tuning Search Row"),
+                    Node {
+                        width: Val::Percent(100.0),
+                        height: Val::Px(24.0),
+                        flex_direction: FlexDirection::Row,
+                        align_items: AlignItems::Center,
+                        column_gap: Val::Px(4.0),
+                        ..default()
+                    },
+                ))
                 .with_children(|search_row| {
                     search_row.spawn((
+                        Name::new("Tuning Search Label"),
                         Text::new("Find"),
                         TextFont::from_font_size(11.0),
                         TextColor(Color::srgb(0.75, 0.78, 0.84)),
                     ));
                     search_row.spawn((
+                        Name::new("Tuning Search Input"),
                         SearchInput,
                         TextInput,
                         EditableText::new(""),

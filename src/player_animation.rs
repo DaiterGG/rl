@@ -75,6 +75,7 @@ pub fn spawn_movement_indicator_visuals(
 
     for player in players {
         commands.spawn((
+            Name::new("Player Hand Indicator"),
             DespawnOnExit(GameState::GameCombat),
             Mesh2d(mesh.clone()),
             MeshMaterial2d(material.clone()),

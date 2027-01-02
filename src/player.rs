@@ -17,6 +17,7 @@ pub fn init(commands: &mut Commands, position: Vec2, health: f32) {
     let player = commands
         .spawn((
             DespawnOnExit(GameState::GameCombat),
+            Name::new("Player"),
             Player,
             crate::player_animation::MovementIndicator::default(),
             Hp(health),

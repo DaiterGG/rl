@@ -24,6 +24,7 @@ pub fn spawn_menu_button<T: Component>(
     label: &'static str,
 ) {
     parent.spawn((
+        Name::new(label),
         Button,
         marker,
         Node {
@@ -35,6 +36,7 @@ pub fn spawn_menu_button<T: Component>(
         },
         BackgroundColor(Color::srgb(0.15, 0.25, 0.4)),
         children![(
+            Name::new(format!("{label} Label")),
             Text::new(label),
             TextFont::from_font_size(24.0),
             TextColor(Color::WHITE)
